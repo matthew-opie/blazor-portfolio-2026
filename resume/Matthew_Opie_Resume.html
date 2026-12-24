@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Matthew Opie | Senior Software Engineer</title>
+<style>
+@page { size: letter; margin: .68in .78in; }
+body { font: 10.5pt/1.4 Arial, sans-serif; color: #172434; }
+h1 { font-size: 29pt; line-height: 1.1; margin: 0; letter-spacing: -.5pt; }
+.role { font-size: 12pt; font-weight: bold; color: #234d74; margin: 4pt 0 6pt; }
+.contact { font-size: 9.5pt; }
+h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: .7pt; border-bottom: 1px solid #8d9db0; padding-bottom: 3pt; margin: 15pt 0 6pt; }
+h3 { font-size: 11pt; margin: 10pt 0 1pt; break-after: avoid; }
+p { margin: 4pt 0; }
+.dates { font-size: 9.5pt; color: #435166; margin: 0 0 4pt; }
+ul { margin: 4pt 0 8pt; padding-left: 15pt; }
+li { margin: 0 0 4pt; }
+a { color: #174e7b; text-decoration: underline; }
+.page-two { break-before: page; }
+</style>
+</head>
+<body>
+<h1>Matthew Opie</h1>
+<p class="role">Senior Software Engineer · C#/.NET, APIs &amp; Cloud</p>
+<p class="contact">Boston, MA · <a href="tel:+18504966373">(850) 496-6373</a> · <a href="mailto:matt@mattopie.com">matt@mattopie.com</a> · <a href="https://www.mattopie.com/">mattopie.com</a> · <a href="https://www.linkedin.com/in/matthew-opie/">LinkedIn</a></p>
+
+<h2>Summary</h2>
+<p>I lead development on insurance systems for risk rating, quoting, and regulatory compliance. I architected a .NET 10 gateway that gives internal teams one contract for more than a dozen external services. My work also includes a hands-on AI compliance search platform and a granted patent for computer vision inspection.</p>
+
+<h2>Professional Experience</h2>
+<h3>Infinity Software Development · Software Engineer / Analyst</h3>
+<p class="dates">December 2022–Present · Remote consulting</p>
+<ul>
+<li>Lead development on a .NET and Vue.js insurance platform. Owned feature delivery and technical direction as the initial sole developer and later onboarded and mentored two engineers.</li>
+<li>Designed and built an <strong>ASP.NET Core Minimal API</strong> gateway for more than a dozen external services, including Vertafore and Verisk. Centralized adapters and secret management so upstream changes could be handled without rewriting internal callers.</li>
+<li>Established <strong>90%+ automated test coverage</strong> on the insurance API and automated CI/CD with Azure DevOps.</li>
+<li>Owned an internal rating system, built a public API to ingest new-business quotes, and rewrote an OFAC sanctions screening application.</li>
+<li>Led a migration to Okta OAuth 2.0 with <strong>zero downtime</strong>.</li>
+</ul>
+
+<h3>Greenshades Software · Software Developer II</h3>
+<p class="dates">November 2021–December 2022 · Remote</p>
+<ul>
+<li>Cut payroll SaaS page load times by <strong>up to 90%</strong> by diagnosing performance issues with Datadog, SolarWinds, and Splunk.</li>
+<li>Built and launched a retirement catch-up contribution feature used by thousands of employees.</li>
+</ul>
+
+<h3>Johnson &amp; Johnson Vision · Engineer 2, R&amp;D</h3>
+<p class="dates">May 2018–November 2021 · Jacksonville, FL</p>
+<ul>
+<li>Delivered software and electromechanical improvements that increased production throughput from <strong>60,000 to 120,000+ units per day</strong>.</li>
+<li>Served as the computer vision specialist for automated inspection. Developed Cognex and .NET inspection tools and a MATLAB model for detecting defects in sealed lens packages.</li>
+<li>Led cross-functional engineering work on R&amp;D initiatives ranging from <strong>$80K to $600K</strong>, defining system requirements and validating equipment with manufacturing teams.</li>
+</ul>
+
+<div class="page-two">
+<h2>Selected Engineering Project</h2>
+<h3>Multi-Tenant AI Onboarding Platform · Independent Project</h3>
+<p class="dates">2026 · <a href="https://www.mattopie.com/onboarding">mattopie.com/onboarding</a></p>
+<ul>
+<li>Built a compliance search application on .NET 10 and AWS Lambda. It combines keyword and vector retrieval in Qdrant and cites the source PDF pages so users can verify answers.</li>
+<li>Scoped document retrieval to each tenant and exposed compliance tools through Model Context Protocol (MCP). Used server-sent events to stream responses to a Blazor WebAssembly client.</li>
+<li>Separated document ingestion from the query path with S3 and SQS. Added regression tests for retrieval and tenant isolation and evaluated answer faithfulness with RAGAS.</li>
+</ul>
+
+<h2>Earlier Experience</h2>
+<h3>Andromeda Systems Inc. · Electrical Engineering Intern</h3>
+<p class="dates">May 2017–May 2018 · Orange Park, FL</p>
+<ul>
+<li>Built an automated sensor monitoring and control system on a <strong>Raspberry Pi with an Automation HAT</strong>. Multithreaded Python collected readings from RS-232 and RS-485 sensors, with support for adding other sensor types.</li>
+<li>Logged time-series readings in MySQL and triggered automations from sensor inputs. Built a REST API and a LAMP-based web console for monitoring and configuration.</li>
+</ul>
+
+<h2>Technical Skills</h2>
+<p><strong>Backend and web</strong> · C#, .NET 8/10, ASP.NET Core, SQL Server, Vue.js, Angular, React, Blazor, TypeScript</p>
+<p><strong>Cloud and delivery</strong> · AWS Lambda, S3, SQS, DynamoDB, Azure API Management, Key Vault, Azure DevOps, xUnit, Okta</p>
+<p><strong>AI and vision</strong> · Hybrid retrieval, Qdrant, MCP, OpenAI API, RAGAS, Python, MATLAB, Cognex In-Sight</p>
+
+<h2>Patent &amp; Recognition</h2>
+<p>Co-inventor, <a href="https://patents.google.com/patent/US12517006B2/en">U.S. Patent 12,517,006</a>, <em>Quality Control for Sealed Lens Packages</em> · Granted January 6, 2026</p>
+<p>Johnson &amp; Johnson Inspire Award · May and July 2020</p>
+
+<h2>Education</h2>
+<h3>University of North Florida · B.S. in Electrical Engineering</h3>
+<p class="dates">May 2019 · Jacksonville, FL</p>
+<p>IEEE student chapter president and robotics team captain. Best Senior Capstone Project, interdisciplinary engineering.</p>
+</div>
+</body>
+</html>
