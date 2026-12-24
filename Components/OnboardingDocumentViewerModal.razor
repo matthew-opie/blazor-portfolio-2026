@@ -16,7 +16,7 @@
                     <h2 id="doc-viewer-title" class="doc-viewer-title">Policy Documents</h2>
                 </div>
                 <button type="button" class="doc-viewer-close" @onclick="Close" aria-label="Close document viewer">
-                    <i class="fa-solid fa-xmark"></i>
+                    <i aria-hidden="true"><SiteIcon Name="close" /></i>
                 </button>
             </header>
 
@@ -51,7 +51,7 @@
                                    href="@GetPdfUrl(_selectedDocument.DocumentId, GetViewerPage(_selectedDocument.DocumentId))"
                                    target="_blank"
                                    rel="noopener noreferrer">
-                                    <i class="fa-solid fa-up-right-from-square"></i> Open in new tab
+                                    <i aria-hidden="true"><SiteIcon Name="external" /></i> Open in new tab
                                 </a>
                             }
                         </div>

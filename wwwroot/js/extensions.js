@@ -1,6 +1,35 @@
 ﻿window.markdownEditor = {
+    download(source) {
+        const file = new Blob([source], { type: "text/markdown;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(file);
+        link.download = "document.md";
+        try {
+            link.click();
+        } finally {
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        }
+    },
     init: (el, value) => {
-        if (el) { el.value = value; el.focus(); }
+        if (!el) return;
+        el.value = value;
+        el.setSelectionRange(0, 0);
+        el.scrollTop = 0;
+        el.focus({ preventScroll: true });
+        const workspace = el.closest("#markdown-previewer");
+        el.onkeydown = event => {
+            if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.isComposing) return;
+            const key = event.key.toLowerCase();
+            if (key !== "b" && key !== "i") return;
+            event.preventDefault();
+            workspace.querySelector('[data-format="' + key + '"]')?.click();
+        };
+        el.onscroll = () => {
+            const preview = workspace.querySelector('.mp-body[data-sync="true"] .mp-preview');
+            if (!preview) return;
+            const range = el.scrollHeight - el.clientHeight;
+            preview.scrollTop = range > 0 ? el.scrollTop / range * (preview.scrollHeight - preview.clientHeight) : 0;
+        };
     },
     insertAtCursor: (el, before, after) => {
         if (!el) return '';
@@ -54,5 +83,14 @@ window.notifications = {
         if (navigator.vibrate) {
             navigator.vibrate([100, 200, 100]);
         }
+    }
+};
+window.onboardingChat = {
+    revealMatch(transcript) {
+        const match = transcript?.querySelector(".chat-content > mark");
+        if (!match) return;
+        const bounds = transcript.getBoundingClientRect();
+        const target = match.getBoundingClientRect();
+        transcript.scrollTop += target.top - bounds.top - (transcript.clientHeight - target.height) / 2;
     }
 };

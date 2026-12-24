@@ -8,3 +8,13 @@ obj/
 # Local secrets — use .env.example as template
 .env
 wwwroot/appsettings.json
+# Project ECC config (keep local Claude settings and worktrees private)
+!.claude/
+.claude/*
+!.claude/settings.json
+!.claude/skills/
+!.claude/rules/
+!.claude/agents/
+!.claude/commands/
+.claude/settings.local.json
+.claude/worktrees/

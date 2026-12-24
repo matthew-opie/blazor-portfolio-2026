@@ -262,3 +262,50 @@
     margin-right: 0.3rem;
     font-size: 0.62rem;
 }
+
+.duration-settings {
+    width: 100%;
+    display: grid;
+    gap: 0.6rem;
+    background: rgb(0 0 0 / 18%);
+    border-radius: 12px;
+    padding: 0.875rem 1rem;
+    color: white;
+    font-size: 0.83rem;
+}
+
+.duration-settings label, .timer-settings {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.duration-settings input { width: 100%; accent-color: white; margin: 0; }
+.timer-settings { font-size: 0.76rem; }
+.timer-settings button {
+    font: inherit;
+    color: white;
+    background: transparent;
+    border: 1px solid rgb(255 255 255 / 50%);
+    border-radius: 6px;
+    padding: 0.45rem;
+    cursor: pointer;
+}
+.timer-settings button:disabled { opacity: 0.65; cursor: default; }
+.timer-settings button:hover:enabled { background: rgb(255 255 255 / 14%); }
+#pomodoro :focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.session-label, .ring-label, .tab, .notification-hint { color: white; }
+@media (max-width: 440px) {
+    #pomodoro { padding: 1rem 0.65rem; gap: 1rem; }
+    .tab { padding-inline: 0.15rem; font-size: 0.72rem; }
+    .session-track { flex-wrap: wrap; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ring-fill, .tab-dot { transition: none; animation: none; }
+}
+
+@media (max-width: 860px), (pointer: coarse) {
+    button, input[type="range"] { min-height: 44px; }
+}

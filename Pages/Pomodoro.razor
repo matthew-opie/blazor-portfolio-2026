@@ -15,6 +15,7 @@
             var m = mode;
             var ms = _modes[m];
             <button class="tab @(CurrentMode == m ? "active" : "")"
+                    aria-pressed="@((CurrentMode == m).ToString().ToLowerInvariant())"
                     @onclick="@(() => CurrentMode = m)">
                 @TabLabel(m)
                 @if (ms.State == TimerState.Running && CurrentMode != m)
@@ -34,20 +35,18 @@
                     transform="rotate(-90 100 100)" />
         </svg>
         <div class="ring-content">
-            <div class="time-display">@CurrentMs.TimeString</div>
-            <div class="ring-label">@StateLabel</div>
+            <div class="time-display" role="timer">@CurrentMs.TimeString</div>
+            <div class="ring-label" role="status">@StateLabel</div>
         </div>
     </div>
 
     <div class="session-track">
         @for (int i = 0; i < 4; i++)
         {
-            var idx = i;
-            var filled = idx < PomodoroCount % 4
-                      || (CurrentMs.State == TimerState.Alarm && CurrentMode == TimerMode.Pomodoro && idx == PomodoroCount % 4);
+            var filled = i < CompletedInCycle;
             <div class="session-dot @(filled ? "filled" : "")"></div>
         }
-        <span class="session-label">Session @(PomodoroCount + 1)</span>
+        <span class="session-label">@PomodoroCount completed · @_focusMinutes min focused</span>
     </div>
 
     <div class="action-row">
@@ -59,17 +58,42 @@
         else
         {
             <button class="btn-main" @onclick="ToggleStartStop">
-                @(CurrentMs.State == TimerState.Running ? "Pause" : "Start")
+                @(CurrentMs.State == TimerState.Running ? "Pause" : CurrentMs.State == TimerState.Stopped ? "Resume" : "Start")
             </button>
             <button class="btn-minor" @onclick="ResetCurrent"
                     disabled="@(CurrentMs.State == TimerState.Init)">Reset</button>
         }
     </div>
 
-    @if (_notificationBlocked)
+    <div class="duration-settings">
+        <label for="duration">@ModeName(CurrentMode) length <strong>@(CurrentMs.Total / 60) min</strong></label>
+        <input id="duration" type="range" min="1" max="90" step="1" value="@(CurrentMs.Total / 60)"
+               aria-valuetext="@(CurrentMs.Total / 60) minutes" @oninput="SetDuration"
+               disabled="@(CurrentMs.State != TimerState.Init)" />
+        <div class="timer-settings">
+            <button class="duration-default" @onclick="RestoreDuration"
+                    disabled="@(CurrentMs.State != TimerState.Init || CurrentMs.Total == Durations[CurrentMode])">
+                Default (@(Durations[CurrentMode] / 60) min)
+            </button>
+            @if (_permission == "default")
+            {
+                <button class="enable-alerts" @onclick="EnableAlerts">Enable notifications</button>
+            }
+            else if (_permission == "granted")
+            {
+                <span>Notifications enabled</span>
+            }
+        </div>
+        @if (CurrentMs.State != TimerState.Init)
+        {
+            <small>Reset this timer to change its length.</small>
+        }
+    </div>
+
+    @if (_permission == "denied")
     {
         <p class="notification-hint">
-            <i class="fa-solid fa-bell-slash"></i>
+            <i aria-hidden="true"><SiteIcon Name="muted" /></i>
             Notifications blocked — enable them in browser settings.
         </p>
     }
@@ -77,7 +101,7 @@
     @if (HostEnv.IsDevelopment())
     {
         <button class="debug-btn" @onclick="TestNotification" title="Test browser notification">
-            <i class="fa-solid fa-bug"></i> Test Notification
+            <i aria-hidden="true"><SiteIcon Name="bolt" /></i> Test Notification
         </button>
     }
 
@@ -85,7 +109,7 @@
 
 @code {
 
-    private const string NotificationIcon = "./images/icons/clock-red.png";
+    private const string NotificationIcon = "./images/icons/clock-128.png";
 
     private static readonly Dictionary<TimerMode, int> Durations = new()
     {
@@ -128,7 +152,11 @@
 
     private TimerMode CurrentMode   { get; set; } = TimerMode.Pomodoro;
     private int       PomodoroCount { get; set; } = 0;
-    private bool      _notificationBlocked;
+    private string? _permission;
+    private int _focusMinutes;
+    private int CompletedInCycle => PomodoroCount > 0 && PomodoroCount % 4 == 0 &&
+        _modes[TimerMode.Pomodoro].State != TimerState.Running &&
+        _modes[TimerMode.Pomodoro].State != TimerState.Stopped ? 4 : PomodoroCount % 4;
     private CancellationTokenSource? _cts;
     private TimerMode? _runningMode; // which mode's loop is ticking
 
@@ -180,7 +208,7 @@
 
     private TimerMode SuggestedNext => CurrentMode switch
     {
-        TimerMode.Pomodoro when PomodoroCount % 4 == 3 => TimerMode.LongBreak,
+        TimerMode.Pomodoro when PomodoroCount % 4 == 0 => TimerMode.LongBreak,
         TimerMode.Pomodoro                             => TimerMode.ShortBreak,
         _                                              => TimerMode.Pomodoro,
     };
@@ -213,11 +241,26 @@
             var supported = await JS.InvokeAsync<bool>("notifications.isSupported");
             if (supported)
             {
-                var permission = await JS.InvokeAsync<string>("notifications.requestPermission");
-                _notificationBlocked = permission == "denied";
+                _permission = await JS.InvokeAsync<string>("notifications.getPermission");
                 StateHasChanged();
             }
         }
+    }
+
+    private async Task EnableAlerts() =>
+        _permission = await JS.InvokeAsync<string>("notifications.requestPermission");
+
+    private void SetDuration(ChangeEventArgs e)
+    {
+        if (CurrentMs.State == TimerState.Init && int.TryParse(e.Value?.ToString(), out var minutes)
+            && minutes is >= 1 and <= 90)
+            _modes[CurrentMode] = new ModeState(minutes * 60);
+    }
+
+    private void RestoreDuration()
+    {
+        if (CurrentMs.State == TimerState.Init)
+            _modes[CurrentMode] = new ModeState(Durations[CurrentMode]);
     }
 
     private void ToggleStartStop()
@@ -231,6 +274,7 @@
     private void StartCurrent()
     {
         if (CurrentMs.State == TimerState.Running) return;
+        if (CurrentMs.State == TimerState.Alarm) ResetCurrent();
 
         // Pause any other running mode first
         if (_runningMode.HasValue && _runningMode.Value != CurrentMode)
@@ -267,9 +311,6 @@
 
     private void StartSuggested()
     {
-        if (CurrentMode == TimerMode.Pomodoro)
-            PomodoroCount++;
-
         var next = SuggestedNext;
 
         // Reset the just-completed mode
@@ -291,13 +332,17 @@
     private async Task RunAsync(TimerMode mode, CancellationToken ct)
     {
         var ms = _modes[mode];
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(ms.TimeRemaining);
 
         while (ms.TimeRemaining > 0)
         {
             try { await Task.Delay(1000, ct); }
             catch (OperationCanceledException) { return; }
 
-            ms.TimeRemaining--;
+            if (ct.IsCancellationRequested) return;
+            // Background tabs can skip ticks. Recompute from the deadline on wake.
+            ms.TimeRemaining = Math.Clamp((int)Math.Ceiling((deadline - DateTimeOffset.UtcNow).TotalSeconds),
+                0, ms.TimeRemaining);
             ms.TimeString = ModeState.FormatTime(ms.TimeRemaining);
             StateHasChanged();
 
@@ -312,6 +357,11 @@
 
     private async Task TriggerAlarmAsync(TimerMode mode)
     {
+        if (mode == TimerMode.Pomodoro)
+        {
+            PomodoroCount++;
+            _focusMinutes += _modes[mode].Total / 60;
+        }
         _modes[mode].State = TimerState.Alarm;
         CurrentMode        = mode; // bring the user back to see the alarm
         StateHasChanged();

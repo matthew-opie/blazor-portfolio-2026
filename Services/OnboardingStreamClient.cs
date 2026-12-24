@@ -15,7 +15,7 @@ public sealed class OnboardingStreamClient(IJSRuntime js, IConfiguration configu
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(_baseUrl);
 
-    public Task StreamQueryAsync(
+    public async Task StreamQueryAsync(
         string tenantId,
         string query,
         DotNetObjectReference<OnboardingStreamHandler> handler,
@@ -26,8 +26,18 @@ public sealed class OnboardingStreamClient(IJSRuntime js, IConfiguration configu
             throw new InvalidOperationException("OnboardingApi:BaseUrl is not configured.");
         }
 
-        return js.InvokeVoidAsync("onboardingStream.streamQuery", cancellationToken, _baseUrl, tenantId, query, handler)
-            .AsTask();
+        var requestId = Guid.NewGuid().ToString("N");
+        try
+        {
+            await js.InvokeVoidAsync("onboardingStream.streamQuery", cancellationToken,
+                _baseUrl, tenantId, query, handler, requestId);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Cancelling interop alone leaves the browser fetch running.
+            await js.InvokeVoidAsync("onboardingStream.abort", requestId);
+            throw;
+        }
     }
 }
 

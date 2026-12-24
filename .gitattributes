@@ -1,0 +1,5 @@
+.agents/skills/** text eol=lf
+.claude/skills/** text eol=lf
+.cursor/skills/** text eol=lf
+.github/skills/** text eol=lf
+docs/ecc/** text eol=lf

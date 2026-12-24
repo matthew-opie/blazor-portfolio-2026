@@ -3,15 +3,15 @@
     case "resume":
     case "":
         <div>
-            <a href="/documents/resume.pdf" download><i class="fa-solid fa-download"></i>Download Résumé PDF</a>
-            <a href="https://www.linkedin.com/in/matthew-opie/" target="_blank"><i class="fa-brands fa-linkedin"></i>LinkedIn</a>
-            <a href="mailto:matt@mattopie.com"><i class="fa-solid fa-envelope"></i>Contact Me</a>
+            <a href="/documents/resume.pdf" download><i aria-hidden="true"><SiteIcon Name="download" /></i>Download Résumé PDF</a>
+            <a href="https://www.linkedin.com/in/matthew-opie/" target="_blank"><i aria-hidden="true"><SiteIcon Name="profile" /></i>LinkedIn</a>
+            <a href="mailto:matt@mattopie.com"><i aria-hidden="true"><SiteIcon Name="email" /></i>Contact Me</a>
         </div>
         break;
     case "portfolio":
     case "pomodoro":
-        <a href="/" target="_blank"><i class="fa-regular fa-compass"></i>mattopie.com</a>
-        <a href="/pomodoro" target="_self"><i class="fa-solid fa-leaf"></i>Pomodoro Timer</a>
+        <a href="/" target="_blank"><i aria-hidden="true"><SiteIcon Name="compass" /></i>mattopie.com</a>
+        <a href="/pomodoro" target="_self"><i aria-hidden="true"><SiteIcon Name="timer" /></i>Pomodoro Timer</a>
         break;
     default:
         <div>Invalid Uri</div>

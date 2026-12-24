@@ -106,4 +106,5 @@ public sealed record ChatMessage(
     bool IsStreaming = false,
     IReadOnlyList<RetrievedChunk>? Contexts = null,
     bool ContextExpanded = false,
-    bool AdditionalContextsExpanded = false);
+    bool AdditionalContextsExpanded = false,
+    TimeSpan? ResponseTime = null);

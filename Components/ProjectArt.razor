@@ -1,0 +1,46 @@
+<svg class="project-art" viewBox="0 0 320 128" aria-hidden="true" focusable="false" fill="none">
+    @if (Path == "/onboarding")
+    {
+        <rect width="320" height="128" fill="#10254a" />
+        <g stroke="#3563a3" stroke-width="1" opacity=".6">
+            @for (var x = 0; x < 320; x += 16)
+            {
+                <path d="M @x 0 v128" />
+            }
+            @for (var y = 0; y < 128; y += 16)
+            {
+                <path d="M0 @y h320" />
+            }
+        </g>
+        <g stroke="#8bbaff" stroke-width="2" fill="#153666">
+            <rect x="39" y="32" width="56" height="74" rx="5" />
+            <rect x="47" y="24" width="56" height="74" rx="5" />
+            <rect x="55" y="16" width="56" height="74" rx="5" fill="#235097"/>
+            <path d="M66 31h16m-16 12h34M66 55h34M66 67h25" stroke-linecap="round"/>
+            <path d="M111 55h23l24 21h40" fill="none" stroke-dasharray="4 4" />
+            <circle cx="146" cy="66" r="5" fill="#bfdbfe"/>
+            <path d="M201 33h67q10 0 10 10v40q0 10-10 10h-50l-21 15V93q-8 0-8-10V43q0-10 12-10Z" fill="#0d2244"/>
+            <path d="M204 49h58M204 61h40M204 73h22" stroke-linecap="round"/>
+        </g>
+        <circle cx="269" cy="83" r="16" fill="#73e4d0"/>
+        <path d="m262 83 5 5 9-10" stroke="#082534" stroke-width="3" stroke-linecap="round"/>
+    }
+    else
+    {
+        <rect width="320" height="128" fill="#0a3036"/>
+        <circle cx="98" cy="45" r="23" fill="#8be8d4"/>
+        <path d="M0 90 47 43 78 72 127 30 160 70V128H0Z" fill="#237276"/>
+        <path d="M0 116 68 76 96 94 134 64 160 86V128H0Z" fill="#14525a"/>
+        <path d="M160 0H320V128H160Z" fill="#081920"/>
+        <g stroke="#5adcca" stroke-width="1.6" stroke-linejoin="round">
+            <path d="M160 70 204 32 239 69 266 45 320 95M160 86 189 60 235 101 269 78 320 118"/>
+            <path d="M160 108 195 82 231 119 274 96 316 128" opacity=".5"/>
+            <path d="M184 110V99m0 11h12m-12-77V22h12m68 0h12v11m0 66v11h-12" stroke-width="3"/>
+            <path d="M160 0V128" stroke="#e5fffa" />
+        </g>
+    }
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+}

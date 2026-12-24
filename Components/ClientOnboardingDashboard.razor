@@ -34,13 +34,13 @@
         <div class="tenant-switcher">
             <div class="tenant-switcher-top">
                 <label class="tenant-label" for="tenant-select">
-                    <i class="fa-solid fa-shield-halved"></i> Active Tenant
+                    <i aria-hidden="true"><SiteIcon Name="shield" /></i> Active Tenant
                 </label>
                 <button type="button"
                         class="tutorial-help-btn"
                         title="Show onboarding guide"
                         @onclick="OpenTutorial">
-                    <i class="fa-solid fa-circle-question"></i>
+                    <i aria-hidden="true"><SiteIcon Name="help" /></i>
                     <span>Guide</span>
                 </button>
             </div>
@@ -50,7 +50,7 @@
                         title="Browse indexed policy PDFs"
                         disabled="@(State.ActiveTenant is null || !State.IsConnected)"
                         @onclick='() => OpenDocumentViewer()'>
-                    <i class="fa-solid fa-file-pdf"></i>
+                    <i aria-hidden="true"><SiteIcon Name="document" /></i>
                     <span>Documents</span>
                 </button>
                 <select id="tenant-select"
@@ -70,12 +70,18 @@
                     <ObTooltip Text="Document ingest status from DynamoDB INGEST#latest — PDFs chunked and embedded into this tenant's search index.">
                         <span class="meta-chip meta-chip--ingest @GetIngestBadgeClass()">@State.FormatIngestBadge()</span>
                     </ObTooltip>
-                    <ObTooltip Text="DynamoDB partition key — all reads for this tenant are scoped to this partition; cross-partition access is audited in telemetry.">
-                        <span class="meta-chip">PK: @State.ActiveTenant.PartitionKey</span>
-                    </ObTooltip>
-                    <ObTooltip Text="Isolated Qdrant vector collection — dense search never leaves this tenant's embedding index.">
-                        <span class="meta-chip">@State.ActiveTenant.VectorCollection</span>
-                    </ObTooltip>
+                    @if (!string.IsNullOrWhiteSpace(State.ActiveTenant.PartitionKey))
+                    {
+                        <ObTooltip Text="DynamoDB partition key — all reads for this tenant are scoped to this partition; cross-partition access is audited in telemetry.">
+                            <span class="meta-chip">PK: @State.ActiveTenant.PartitionKey</span>
+                        </ObTooltip>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(State.ActiveTenant.VectorCollection))
+                    {
+                        <ObTooltip Text="Isolated Qdrant vector collection — dense search never leaves this tenant's embedding index.">
+                            <span class="meta-chip">@State.ActiveTenant.VectorCollection</span>
+                        </ObTooltip>
+                    }
                 </div>
             }
         </div>
@@ -101,18 +107,53 @@
             {
                 <span class="status-pulse"></span>
             }
-            <span>@State.StatusMessage</span>
+            <span role="status">@State.StatusMessage</span>
         </div>
     }
 
     <div class="dashboard-grid">
         <section class="panel panel-chat">
             <div class="panel-header">
-                <span class="panel-title"><i class="fa-solid fa-comments"></i> RAG Query Interface</span>
+                <span class="panel-title"><i aria-hidden="true"><SiteIcon Name="chat" /></i> RAG Query Interface</span>
                 <ObTooltip Text="Retrieval combines BM25 keyword search with Qdrant dense vectors, fused via reciprocal rank fusion before GPT synthesis.">
                     <span class="panel-badge">Hybrid BM25 + Dense</span>
                 </ObTooltip>
             </div>
+
+            @if (State.SavedAnswerCount > 0 || State.CanRetry)
+            {
+                <div class="chat-history">
+                    @if (State.Messages.Count == 1)
+                    {
+                        <button type="button" class="chat-action restore-history" @onclick="RestoreChat">
+                            Restore chat (@State.SavedAnswerCount)
+                        </button>
+                    }
+                    else if (!State.IsProcessing)
+                    {
+                        <div class="chat-find" role="search" aria-label="Chat history">
+                            <input class="find-input" aria-label="Find in chat" placeholder="Find in chat"
+                                   autocomplete="off" @ref="_findInput" @bind="_findText" @bind:event="oninput"
+                                   @bind:after="FindMatches" @onkeydown="HandleFindKey" />
+                            <span role="status">@FindStatus</span>
+                            @if (_search.Count > 0)
+                            {
+                                <button type="button" class="chat-action find-prev" aria-label="Previous match"
+                                        title="Previous match (Shift+Enter)" @onclick="() => MoveMatch(-1)">↑</button>
+                                <button type="button" class="chat-action find-next" aria-label="Next match"
+                                        title="Next match (Enter)" @onclick="() => MoveMatch(1)">↓</button>
+                            }
+                            @if (_findText.Length > 0)
+                            {
+                                <button type="button" class="chat-action find-clear" aria-label="Clear search"
+                                        title="Clear search (Escape)" @onclick="ClearSearch">×</button>
+                            }
+                        </div>
+                    }
+                    <button type="button" class="chat-action clear-chat" disabled="@State.IsProcessing"
+                            @onclick="ClearChat">Clear chat</button>
+                </div>
+            }
 
             <div class="chat-transcript" @ref="_transcriptRef">
                 @for (var i = 0; i < State.Messages.Count; i++)
@@ -123,12 +164,39 @@
                     <div class="chat-bubble chat-bubble--@message.Role.ToString().ToLowerInvariant()">
                         <div class="chat-role">@FormatRole(message.Role)</div>
                         <div class="chat-content">
-                            @message.Content
+                            @if (_search.Current is { } hit && hit.Message == index)
+                            {
+                                var end = hit.Offset + _findText.Length;
+                                <text>@(message.Content[..hit.Offset])</text><mark>@(message.Content[hit.Offset..end])</mark><text>@(message.Content[end..])</text>
+                            }
+                            else
+                            {
+                                @message.Content
+                            }
                             @if (message.IsStreaming)
                             {
                                 <span class="stream-cursor"></span>
                             }
                         </div>
+
+                        @if (message.Role == ChatRole.User && !State.IsProcessing)
+                        {
+                            <button type="button" class="chat-action edit-question"
+                                    disabled="@(!string.IsNullOrWhiteSpace(_queryText))"
+                                    title="Reuse this question in an empty composer"
+                                    @onclick="() => EditQuestion(message.Content)">Edit question</button>
+                        }
+
+                        @if (message.ResponseTime is { } elapsed)
+                        {
+                            <div class="answer-actions">
+                                <span>Answered in @FormatElapsed(elapsed)</span>
+                                <button type="button" class="chat-action copy-answer" @onclick="() => CopyAnswer(message)">
+                                    <i aria-hidden="true"><SiteIcon Name="copy" /></i> Copy answer
+                                </button>
+                                <span role="status">@(ReferenceEquals(_copyTarget, message) ? _copyStatus : null)</span>
+                            </div>
+                        }
 
                         @if (message.Contexts is { Count: > 0 } && !message.IsStreaming)
                         {
@@ -140,7 +208,7 @@
                                     <button type="button"
                                             class="context-toggle"
                                             @onclick="() => State.ToggleContextExpanded(index)">
-                                        <i class="fa-solid @(message.ContextExpanded ? "fa-chevron-up" : "fa-chevron-down")"></i>
+                                        <i aria-hidden="true"><SiteIcon Name="@(message.ContextExpanded ? "collapse" : "expand")" /></i>
                                         Retrieved Context@if (primaryContext.PageNumber > 0)
                                         {
                                             <text> · page @primaryContext.PageNumber</text>
@@ -150,7 +218,7 @@
                                     <button type="button"
                                             class="context-view-doc"
                                             @onclick="() => OpenDocumentViewer(primaryContext.DocumentId, primaryContext.PageNumber)">
-                                        <i class="fa-solid fa-file-pdf"></i> View PDF
+                                        <i aria-hidden="true"><SiteIcon Name="document" /></i> View PDF
                                     </button>
                                 </div>
 
@@ -166,7 +234,7 @@
                                 <button type="button"
                                         class="context-more-toggle"
                                         @onclick="() => State.ToggleAdditionalContextsExpanded(index)">
-                                    <i class="fa-solid @(message.AdditionalContextsExpanded ? "fa-chevron-up" : "fa-chevron-down")"></i>
+                                    <i aria-hidden="true"><SiteIcon Name="@(message.AdditionalContextsExpanded ? "collapse" : "expand")" /></i>
                                     @(message.AdditionalContextsExpanded
                                         ? "Hide additional sources"
                                         : $"{additionalContexts.Count} more source{(additionalContexts.Count == 1 ? "" : "s")}")
@@ -186,7 +254,7 @@
                                                 <button type="button"
                                                         class="context-view-doc"
                                                         @onclick="() => OpenDocumentViewer(context.DocumentId, context.PageNumber)">
-                                                    <i class="fa-solid fa-file-pdf"></i> View PDF
+                                                    <i aria-hidden="true"><SiteIcon Name="document" /></i> View PDF
                                                 </button>
                                             </div>
                                             <RetrievedContextBody Context="context"
@@ -216,31 +284,37 @@
             </div>
 
             <form class="chat-input-row" @onsubmit="SubmitQuery" @onsubmit:preventDefault="true">
-                <input class="chat-input"
+                <input class="chat-input" @ref="_input" aria-label="Ask a compliance question"
                        placeholder="Ask about IPS limits, restrictions, or policy…"
                        @bind="_queryText"
                        @bind:event="oninput"
                        disabled="@(!State.IsConnected || State.IsProcessing)" />
-                <button type="submit"
-                        class="chat-submit"
-                        disabled="@(!State.IsConnected || State.IsProcessing || string.IsNullOrWhiteSpace(_queryText))">
-                    @if (State.IsProcessing)
-                    {
-                        <i class="fa-solid fa-spinner fa-spin"></i>
-                    }
-                    else
-                    {
-                        <i class="fa-solid fa-paper-plane"></i>
-                    }
-                    <span>Query</span>
-                </button>
+                @if (State.IsProcessing)
+                {
+                    <button type="button" class="chat-submit chat-stop" @ref="_stop" @onclick="Stop">
+                        <i aria-hidden="true"><SiteIcon Name="stop" /></i> Stop
+                    </button>
+                }
+                else if (State.CanRetry && string.IsNullOrWhiteSpace(_queryText))
+                {
+                    <button type="submit" class="chat-submit" aria-label="Retry last question">
+                        <i aria-hidden="true"><SiteIcon Name="retry" /></i> Retry
+                    </button>
+                }
+                else
+                {
+                    <button type="submit" class="chat-submit"
+                            disabled="@(!State.IsConnected || string.IsNullOrWhiteSpace(_queryText))">
+                        <i aria-hidden="true"><SiteIcon Name="send" /></i> Query
+                    </button>
+                }
             </form>
         </section>
 
         <div class="dashboard-right">
             <section class="panel panel-mcp">
                 <div class="panel-header">
-                    <span class="panel-title"><i class="fa-solid fa-terminal"></i> MCP Tool Execution Log</span>
+                    <span class="panel-title"><i aria-hidden="true"><SiteIcon Name="terminal" /></i> MCP Tool Execution Log</span>
                     <ObTooltip Text="Compliance tools invoked over the Model Context Protocol wire protocol before the LLM answer is generated — same tools external clients (e.g. Cursor) can call directly.">
                         <span class="panel-badge panel-badge--terminal">Model Context Protocol</span>
                     </ObTooltip>
@@ -250,7 +324,7 @@
                     @if (State.ToolLogs.Count == 0)
                     {
                         <div class="mcp-empty">
-                            <i class="fa-solid fa-microchip"></i>
+                            <i aria-hidden="true"><SiteIcon Name="chip" /></i>
                             <p>Awaiting query — agent will invoke compliance tools before synthesis.</p>
                         </div>
                     }
@@ -279,7 +353,7 @@
 
             <section class="panel panel-telemetry">
                 <div class="panel-header">
-                    <span class="panel-title"><i class="fa-solid fa-chart-line"></i> Benchmarking &amp; Telemetry</span>
+                    <span class="panel-title"><i aria-hidden="true"><SiteIcon Name="chart" /></i> Benchmarking &amp; Telemetry</span>
                     <ObTooltip Text="RAGAS faithfulness scores come from cached golden-set evals stored in DynamoDB — real benchmarks, not live heuristics on every query.">
                         <span class="panel-badge">RAGAS Suite</span>
                     </ObTooltip>
@@ -349,6 +423,10 @@
 </div>
 
 @code {
+    private ElementReference _input;
+    private ElementReference _stop;
+    private bool _focusAction;
+    private TenantId? _documentsTenant;
     private string _queryText = string.Empty;
     private ElementReference _transcriptRef;
     private TenantId _selectedTenantId = TenantId.Tenant001;
@@ -373,10 +451,11 @@
 
     private void HandleStateChanged()
     {
+        if (State.IsProcessing && _findText.Length > 0) ResetSearch();
         if (State.ActiveTenant is not null)
         {
             _selectedTenantId = State.ActiveTenant.Id;
-            _ = RefreshIndexedDocumentsAsync();
+            if (_documentsTenant != _selectedTenantId) _ = RefreshIndexedDocumentsAsync();
         }
 
         InvokeAsync(StateHasChanged);
@@ -390,7 +469,14 @@
             return;
         }
 
-        _indexedDocuments = await OnboardingApi.GetDocumentsAsync(State.ActiveTenant.Id);
+        var tenant = State.ActiveTenant.Id;
+        if (_documentsTenant == tenant) return;
+        _documentsTenant = tenant;
+        _indexedDocuments = [];
+        var documents = await OnboardingApi.GetDocumentsAsync(tenant);
+        if (_documentsTenant != tenant) return;
+        _indexedDocuments = documents;
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task TryShowTutorialOnFirstVisitAsync()
@@ -455,6 +541,42 @@
         _telemetryHint = null;
     }
 
+    private ChatMessage? _copyTarget;
+    private string? _copyStatus;
+
+    private static string FormatElapsed(TimeSpan elapsed) => elapsed.TotalSeconds < 1
+        ? $"{Math.Max(1, Math.Round(elapsed.TotalMilliseconds))} ms"
+        : $"{elapsed.TotalSeconds:0.0} s";
+
+    private async Task CopyAnswer(ChatMessage message)
+    {
+        _copyTarget = message;
+        _copyStatus = null;
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", message.Content);
+            if (ReferenceEquals(_copyTarget, message)) _copyStatus = "Copied";
+        }
+        catch (JSException)
+        {
+            if (ReferenceEquals(_copyTarget, message)) _copyStatus = "Select the answer and copy it manually.";
+        }
+    }
+
+    private void RestoreChat()
+    {
+        _focusAction = true;
+        State.RestoreHistory();
+    }
+
+    private void ClearChat()
+    {
+        ResetSearch();
+        _copyTarget = null;
+        _focusAction = true;
+        State.ClearChat();
+    }
+
     private void OnTenantSwitched()
     {
         if (State.ActiveTenant is null || _selectedTenantId == State.ActiveTenant.Id)
@@ -463,21 +585,96 @@
         }
 
         _queryText = string.Empty;
+        _copyTarget = null;
+        ResetSearch();
         State.SwitchTenant(_selectedTenantId);
+    }
+
+    private readonly ChatSearch _search = new();
+    private string _findText = string.Empty;
+    private ElementReference _findInput;
+    private bool _scrollToMatch;
+    private bool _focusComposer;
+
+    private string FindStatus => string.IsNullOrWhiteSpace(_findText) ? string.Empty
+        : _search.Count == 0 ? "No matches" : $"{_search.Index + 1} of {_search.Count}";
+
+    private void FindMatches()
+    {
+        _search.Find(State.Messages, _findText);
+        _scrollToMatch = _search.Count > 0;
+    }
+
+    private void MoveMatch(int direction)
+    {
+        _search.Move(direction);
+        _scrollToMatch = _search.Count > 0;
+    }
+
+    private void ResetSearch()
+    {
+        _findText = string.Empty;
+        FindMatches();
+    }
+
+    private async Task ClearSearch()
+    {
+        ResetSearch();
+        await _findInput.FocusAsync();
+    }
+
+    private async Task HandleFindKey(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter") MoveMatch(args.ShiftKey ? -1 : 1);
+        if (args.Key == "Escape") await ClearSearch();
+    }
+
+    private void EditQuestion(string question)
+    {
+        if (State.IsProcessing || !string.IsNullOrWhiteSpace(_queryText)) return;
+        _queryText = question;
+        _focusComposer = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_scrollToMatch)
+        {
+            _scrollToMatch = false;
+            await JS.InvokeVoidAsync("onboardingChat.revealMatch", _transcriptRef);
+        }
+        if (_focusComposer)
+        {
+            _focusComposer = false;
+            await _input.FocusAsync();
+        }
+        if (!_focusAction) return;
+        _focusAction = false;
+        await (State.IsProcessing ? _stop : _input).FocusAsync(preventScroll: true);
+    }
+
+    private void Stop()
+    {
+        _focusAction = true;
+        State.StopQuery();
     }
 
     private async Task SubmitQuery()
     {
-        var query = _queryText;
+        if (State.IsProcessing) return;
+        var query = _queryText.Trim();
         _queryText = string.Empty;
-        await State.SubmitQueryAsync(query);
+        _focusAction = true;
+        if (query.Length == 0 && State.CanRetry)
+            await State.RetryAsync();
+        else
+            await State.SubmitQueryAsync(query);
     }
 
-    private async Task UseSampleQuery(string sample)
+    private Task UseSampleQuery(string sample)
     {
         _queryText = sample;
-        await State.SubmitQueryAsync(sample);
-        _queryText = string.Empty;
+        return SubmitQuery();
     }
 
     private static string FormatRole(ChatRole role) => role switch

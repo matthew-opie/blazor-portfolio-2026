@@ -1,266 +1,188 @@
 @page "/portfolio"
+@using blazor_portfolio_2026.Models
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
 
-<PageTitle>mattopie.com - Portfolio</PageTitle>
-<div class="headers">
-    <h1>Matt Opie - Portfolio</h1>
+<PageTitle>Projects · Matt Opie</PageTitle>
+<header class="portfolio-heading">
+    <h1>Projects</h1>
+    <p>Try a demo, explore its engineering notes, or select a technology to find related projects.</p>
+</header>
+
+<div class="project-controls">
+    <div class="categories" role="group" aria-label="Project category">
+        @foreach (var category in Categories)
+        {
+            <button aria-pressed="@((_category == category).ToString().ToLowerInvariant())"
+                    @onclick="() => SelectCategory(category)">@category</button>
+        }
+    </div>
+    <input id="project-search" type="search" aria-label="Search projects and technologies"
+           placeholder="Search projects or technologies" @ref="_searchInput" @bind="_query"
+           @bind:event="oninput" @bind:after="ClearShareStatus" />
 </div>
 
-<div class="project-container card">
-    <div class="project-title">
-        <div>
-            <a class="project-link" href="/onboarding">
-                <h4>Multi-Tenant Institutional AI Onboarding Platform</h4>
-            </a>
-            <a class="project-demo-link" href="/onboarding">Launch AI Onboarding Demo →</a>
-        </div>
-    </div>
-
-    <div class="project-description">
-        <p>A live dashboard demo of a multi-tenant compliance onboarding system built for institutional investors.</p>
-        <p>
-            The production backend runs on .NET 10 and AWS Serverless: a query Lambda with response streaming, an async
-            ingest worker (S3 → SQS), a standalone MCP compliance server over Streamable HTTP, and a Blazor WASM dashboard
-            that calls the Function URL directly — no mock data, no BFF layer. Hybrid RAG combines BM25 keyword search with
-            Qdrant dense embeddings via reciprocal rank fusion, returning multi-chunk context with PDF page citations.
-            Compliance tools run through the real MCP wire protocol before OpenAI synthesis; tokens stream live over SSE.
-            The UI enforces strict tenant isolation — switching partitions resets chat, tool logs, and telemetry.
-        </p>
-
-        <div class="project-architecture">
-            <p class="architecture-heading">Architectural decisions</p>
-            <ul class="architecture-list">
-                <li>
-                    <strong>Portfolio-first scope.</strong>
-                    Optimized for what visitors can try on mattopie.com and explain in an interview — not production ops.
-                    Secrets stay in Lambda env vars; no Secrets Manager rotation, scheduled eval jobs, or CDK pipelines.
-                </li>
-                <li>
-                    <strong>Split query and ingest paths.</strong>
-                    Heavy PDF work (PdfPig, chunking, embeddings) runs in a separate SQS-triggered ingest Lambda so RAG
-                    queries stay fast. S3 upload decouples from indexing; the dashboard reads cached ingest status from DynamoDB.
-                </li>
-                <li>
-                    <strong>Tenant isolation by construction.</strong>
-                    Ten fixed tenants each get their own S3 prefix, Qdrant collection, and DynamoDB partition key
-                    (<code>TENANT#00N</code>) — golden tests verify caps and restricted tickers without cross-tenant leakage.
-                </li>
-                <li>
-                    <strong>Single-table DynamoDB.</strong>
-                    One table holds parent/child chunks, KYC records, ingest jobs (<code>INGEST#latest</code>), and cached
-                    RAGAS scores (<code>EVAL#latest</code>) — partition-scoped reads, minimal infra.
-                </li>
-                <li>
-                    <strong>Parent–child hybrid retrieval.</strong>
-                    Child chunks are searched (BM25 + dense vectors); parent chunks supply LLM context. Reciprocal rank
-                    fusion merges keyword and semantic hits; the top two parents are passed to GPT with page citations.
-                </li>
-                <li>
-                    <strong>Real streaming stack.</strong>
-                    OpenAI token stream → Lambda <code>RESPONSE_STREAM</code> → SSE → Blazor fetch/ReadableStream.
-                    Tool log events arrive before synthesis finishes — replacing the v1 fake typewriter animation.
-                </li>
-                <li>
-                    <strong>MCP as a separate service.</strong>
-                    Compliance tools live in a standalone MCP Lambda (JSON-RPC + SSE). The query Lambda is an HTTP MCP
-                    client with in-process fallback when <code>MCP_SERVER_URL</code> is unset — same UI, external clients
-                    (e.g. Cursor) can call <code>check_ticker_restriction</code> directly.
-                </li>
-                <li>
-                    <strong>RAGAS as cached telemetry.</strong>
-                    Faithfulness scores come from one-time golden-set evals stored in DynamoDB — real RAGAS, not a live
-                    heuristic on every page load and not a nightly cron job.
-                </li>
-                <li>
-                    <strong>CORS at the Function URL only.</strong>
-                    Browser CORS is configured on the Lambda Function URL (including streaming responses). App-level
-                    headers were removed to avoid duplicate <code>Access-Control-Allow-Origin</code> values that break fetch.
-                </li>
-                <li>
-                    <strong>Observability without ops sprawl.</strong>
-                    JSON stage logs and <code>x-request-id</code> correlation per request — enough to trace retrieve → MCP →
-                    OpenAI in CloudWatch, without alarm stacks or paging.
-                </li>
-            </ul>
-        </div>
-    </div>
-    <div class="project-tags">
-        <div class="tags-label">
-            <p>Technologies used:</p>
-            <ul class="tag-group">
-                <li class="tag">.NET 10</li>
-                <li class="tag">AWS Lambda</li>
-                <li class="tag">DynamoDB</li>
-                <li class="tag">Qdrant</li>
-                <li class="tag">Hybrid RAG</li>
-                <li class="tag">SSE Streaming</li>
-                <li class="tag">SQS Ingest</li>
-                <li class="tag">MCP Wire Protocol</li>
-                <li class="tag">RAGAS</li>
-                <li class="tag">Blazor WASM</li>
-            </ul>
-        </div>
-    </div>
+@{
+    var results = PortfolioProject.All.Where(p => p.Matches(_category, _query)).ToList();
+}
+<div class="result-bar">
+    <p class="result-count" role="status">@results.Count of @PortfolioProject.All.Count projects</p>
+    @if (_category != "All" || _query.Length > 0)
+    {
+        <button class="reset-filter" @onclick="ResetFilters">Clear filters</button>
+    }
+    <button class="share-link" @onclick="CopyView">Copy link</button>
 </div>
-
-<div class="project-container card">
-    <div class="project-title">
-        <div>
-            <a class="project-link" href="/" target="_blank">
-                <h4>mattopie.com</h4>
-            </a>
-        </div>
-        <img class="project-image" src="/images/website-screenshot.png" alt=""/>
+<div role="status" class="share-status">@_shareStatus</div>
+@if (_manualLink is not null)
+{
+    <input class="manual-link" aria-label="Project link to copy" readonly value="@_manualLink" />
+}
+@if (results.Count == 0)
+{
+    <div class="empty">
+        <h2>No matching projects</h2>
+        <p>Try a technology like Blazor or choose a different category.</p>
     </div>
-
-    <div class="project-description">
-        <p>A personal website built for experimenting with new ideas.</p>
-        <p>
-            Built on .NET 10 Blazor WebAssembly — chosen for strongly-typed C# code-behind over a JavaScript framework.
-            Deployed automatically to AWS S3 via GitHub Actions on every push to main, with Cloudflare handling DNS and free-tier edge caching.
-        </p>
-    </div>
-    <div class="project-tags">
-        <div class="tags-label">
-            <p>Technologies used:</p>
-            <ul class="tag-group">
-                <li class="tag">.NET Blazor</li>
-                <li class="tag">HTML5</li>
-                <li class="tag">CSS3</li>
-                <li class="tag">AWS S3 Buckets</li>
-                <li class="tag">Github Actions</li>
-                <li class="tag">Cloudflare DNS</li>
+}
+@foreach (var project in results)
+{
+    <article class="project-entry" @key="project.Path">
+        <div class="project-main">
+            <span class="category">@project.Category</span>
+            <h2><a href="@project.Path">@project.Name <span aria-hidden="true">↗</span></a></h2>
+            <p>@project.Summary</p>
+            <ul class="tech" aria-label="Technologies">
+                @foreach (var tech in project.Technologies)
+                {
+                    <li>
+                        <button aria-pressed="@IsSelected(tech).ToString().ToLowerInvariant()"
+                                aria-label="Filter by @tech" @onclick="() => FilterByTechnology(tech)">@tech</button>
+                    </li>
+                }
             </ul>
         </div>
-    </div>
-</div>
+        @if (project.Featured)
+        {
+            <div class="project-cover"><ProjectArt Path="@project.Path" /></div>
+        }
+        <details>
+            <summary>Engineering notes<span class="sr-only"> for @project.Name</span></summary>
+            @foreach (var note in project.Notes)
+            {
+                <p>@note</p>
+            }
+            @if (project.Path == "/onboarding")
+            {
+                <h3>Architectural decisions</h3>
+                <ul class="architecture-list">
+                    <li>
+                        <strong>Single-table DynamoDB.</strong>
+                        One table holds parent/child chunks, KYC records, ingest jobs (<code>INGEST#latest</code>), and cached
+                        RAGAS scores (<code>EVAL#latest</code>) — partition-scoped reads, minimal infra.
+                    </li>
+                    <li>
+                        <strong>Parent–child hybrid retrieval.</strong>
+                        Child chunks are searched (BM25 + dense vectors); parent chunks supply LLM context. Reciprocal rank
+                        fusion merges keyword and semantic hits; the top two parents are passed to GPT with page citations.
+                    </li>
+                    <li>
+                        <strong>Streaming responses.</strong>
+                        OpenAI token stream → Lambda <code>RESPONSE_STREAM</code> → SSE → Blazor fetch/ReadableStream.
+                        Tool log events arrive before synthesis finishes.
+                    </li>
+                    <li>
+                        <strong>MCP as a separate service.</strong>
+                        Compliance tools live in a standalone MCP Lambda (JSON-RPC + SSE). The query Lambda is an HTTP MCP
+                        client with in-process fallback when <code>MCP_SERVER_URL</code> is unset — same UI, external clients
+                        (e.g. Cursor) can call <code>check_ticker_restriction</code> directly.
+                    </li>
+                    <li>
+                        <strong>RAGAS as cached telemetry.</strong>
+                        Faithfulness scores come from one-time golden-set evals stored in DynamoDB. The dashboard reads the stored scores on demand.
+                    </li>
+                    <li>
+                        <strong>CORS at the Function URL only.</strong>
+                        Browser CORS is configured on the Lambda Function URL (including streaming responses). App-level
+                        headers were removed to avoid duplicate <code>Access-Control-Allow-Origin</code> values that break fetch.
+                    </li>
+                    <li>
+                        <strong>Request tracing.</strong>
+                        JSON stage logs and <code>x-request-id</code> correlation per request trace requests through retrieval, MCP, and OpenAI in CloudWatch.
+                    </li>
+                </ul>
+            }
+        </details>
+    </article>
+}
 
-<div class="project-container card">
-    <div class="project-title">
-        <div>
-            <a class="project-link" href="/cv">
-                <h4>CV Playground</h4>
-            </a>
-        </div>
-    </div>
+@code {
+    private static readonly string[] Categories = ["All", .. PortfolioProject.All.Select(p => p.Category).Distinct()];
+    private string _category = "All";
+    private string _query = "";
+    private ElementReference _searchInput;
+    [SupplyParameterFromQuery(Name = "q")] private string? Search { get; set; }
+    [SupplyParameterFromQuery(Name = "category")] private string? Category { get; set; }
+    private string? _shareStatus;
+    private string? _manualLink;
 
-    <div class="project-description">
-        <p>A real-time computer vision playground running on a live webcam feed in the browser, built to actually work rather than just demo well.</p>
-        <p>
-            A few problems came up that were worth solving properly. Color detection initially drew a bounding box on every frame
-            regardless of match quality, so instead of taking the largest region by pixel count, the implementation picks the contour
-            with the highest fill density (contour area divided by bounding rect area). That selects the region where the target color
-            is most uniformly packed, and a slider lets you set the minimum density floor so weak matches don't draw at all.
-            Bounding boxes across all detection modes were jittery frame-to-frame, so exponential moving average smoothing
-            was added to the box coordinates — O(1) per frame and it naturally weights recent detections higher than a fixed window would.
-            Template matching was extended to search across multiple scales and rotation angles up to 90 degrees, expanding the
-            rotated template canvas to avoid edge clipping, with the result drawn as a rotated polygon rather than an axis-aligned box.
-            The original plan was YOLOv8 via ONNX Runtime, but the model shipped as opset 21 which no browser runtime supports,
-            so it was swapped for COCO-SSD via TensorFlow.js, which runs on a WebGL backend and fires asynchronously so inference
-            never blocks the video feed.
-        </p>
-    </div>
-    <div class="project-tags">
-        <div class="tags-label">
-            <p>Technologies used:</p>
-            <ul class="tag-group">
-                <li class="tag">OpenCV.js</li>
-                <li class="tag">TensorFlow.js</li>
-                <li class="tag">COCO-SSD</li>
-                <li class="tag">.NET Blazor</li>
-                <li class="tag">JS Interop</li>
-                <li class="tag">WebAssembly</li>
-            </ul>
-        </div>
-    </div>
-</div>
+    protected override void OnParametersSet()
+    {
+        _category = Categories.FirstOrDefault(c => string.Equals(c, Category, StringComparison.OrdinalIgnoreCase)) ?? "All";
+        _query = Search ?? "";
+        ClearShareStatus();
+    }
 
-<div class="project-container card">
-    <div class="project-title">
-        <div>
-            <a class="project-link" href="/pomodoro">
-                <h4>Tomato Timer</h4>
-            </a>
-        </div>
-        <img class="project-image" src="/images/pomodoro-screenshot.png"/>
-    </div>
+    private void ClearShareStatus()
+    {
+        _manualLink = null;
+        _shareStatus = null;
+    }
 
-    <div class="project-description">
-        <p>A productivity-focused timer based on the Pomodoro Technique.</p>
-        <p>
-            Features three independent timers — Focus, Short Break, and Long Break — each running in their own
-            state with animated progress rings and color-coded themes. Browser notifications and the Vibration API
-            fire on completion. A session dot tracker counts completed pomodoros and auto-suggests the next break type.
-        </p>
-    </div>
-    <div class="project-tags">
-        <div class="tags-label">
-            <p>Technologies used:</p>
-            <ul class="tag-group">
-                <li class="tag">.NET Blazor</li>
-                <li class="tag">C#</li>
-                <li class="tag">JS Interop</li>
-                <li class="tag">Web Notifications API</li>
-            </ul>
-        </div>
-    </div>
-</div>
+    private void SelectCategory(string category)
+    {
+        _category = category;
+        ClearShareStatus();
+    }
 
-<div class="project-container card">
-    <div class="project-title">
-        <div>
-            <a class="project-link" href="/typing">
-                <h4>Typing Speed Test</h4>
-            </a>
-        </div>
-    </div>
-    <div class="project-description">
-        <p>A live WPM typing test built around passages from public domain literature.</p>
-        <p>
-            Passages are loaded from an external JSON file and shuffled into a non-repeating queue each session.
-            Text is scored character-by-character in real time with green/red feedback per keystroke. The test ends
-            when the passage is complete or the 60-second timer expires, then reports WPM, accuracy, and elapsed time.
-            Backspace support allows correcting the previous word mid-test.
-        </p>
-    </div>
-    <div class="project-tags">
-        <div class="tags-label">
-            <p>Technologies used:</p>
-            <ul class="tag-group">
-                <li class="tag">.NET Blazor</li>
-                <li class="tag">C#</li>
-                <li class="tag">JS Interop</li>
-                <li class="tag">JSON</li>
-            </ul>
-        </div>
-    </div>
-</div>
+    private bool IsSelected(string tech) => string.Equals(_query.Trim(), tech, StringComparison.OrdinalIgnoreCase);
 
-<div class="project-container card">
-    <div class="project-title">
-        <div>
-            <a class="project-link" href="/markdown">
-                <h4>Markdown Previewer</h4>
-            </a>
-        </div>
-    </div>
-    <div class="project-description">
-        <p>A live split-pane Markdown editor with instant HTML preview.</p>
-        <p>
-            Renders Markdown to HTML in real time using the Markdig library with the CommonMark spec, supporting
-            tables, fenced code blocks, task lists, and autolinks. A toolbar provides one-click insertion of common
-            syntax at the cursor position with selected text wrapping. Includes a live word and character counter
-            and a Copy HTML button.
-        </p>
-    </div>
-    <div class="project-tags">
-        <div class="tags-label">
-            <p>Technologies used:</p>
-            <ul class="tag-group">
-                <li class="tag">.NET Blazor</li>
-                <li class="tag">C#</li>
-                <li class="tag">Markdig</li>
-                <li class="tag">JS Interop</li>
-            </ul>
-        </div>
-    </div>
-</div>
+    private async Task FilterByTechnology(string tech)
+    {
+        _query = IsSelected(tech) ? "" : tech;
+        ClearShareStatus();
+        await _searchInput.FocusAsync();
+    }
+
+    private string ViewUrl => Navigation.GetUriWithQueryParameters(
+        Navigation.ToAbsoluteUri("/portfolio").AbsoluteUri,
+        new Dictionary<string, object?>
+        {
+            ["category"] = _category == "All" ? null : _category,
+            ["q"] = string.IsNullOrWhiteSpace(_query) ? null : _query.Trim()
+        });
+
+    private async Task CopyView()
+    {
+        var url = ViewUrl;
+        ClearShareStatus();
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", url);
+            if (url == ViewUrl) _shareStatus = "Project link copied.";
+        }
+        catch (JSException)
+        {
+            if (url != ViewUrl) return;
+            _shareStatus = "Select and copy the link below.";
+            _manualLink = url;
+        }
+    }
+
+    private async Task ResetFilters()
+    {
+        SelectCategory("All");
+        _query = "";
+        await _searchInput.FocusAsync();
+    }
+}

@@ -39,7 +39,7 @@
             <button type="button"
                     class="context-view-doc"
                     @onclick="() => OnViewDocument.InvokeAsync((Context.DocumentId, Context.PageNumber))">
-                <i class="fa-solid fa-file-pdf"></i>
+                <i aria-hidden="true"><SiteIcon Name="document" /></i>
                 View source PDF@if (Context.PageNumber > 0)
                 {
                     <text> · p.@Context.PageNumber</text>

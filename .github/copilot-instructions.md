@@ -1,0 +1,1 @@
+Follow the repository root `AGENTS.md` and `docs/agent-workflow.md`. Use relevant ECC skills in `.github/skills/`. Preserve the Blazor WASM architecture, scoped CSS, tenant isolation, and existing deployment pipeline. Do not deploy or call live billable APIs for tests without authorization.

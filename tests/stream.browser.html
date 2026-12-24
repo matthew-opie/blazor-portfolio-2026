@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Offline onboarding stream check</title>
+<p id="result">Waiting for stream completion</p>
+<script src="../wwwroot/js/onboarding-stream.js"></script>
+<script type="module">
+const result = document.querySelector("#result");
+const calls = [];
+let cancelled = false;
+window.fetch = async () => new Response(new ReadableStream({
+    start(controller) {
+        const events = 'event: token\r\ndata: {"text":"£"}\r\n\r\nevent: done\r\ndata: {}\r\n\r\n';
+        for (const byte of new TextEncoder().encode(events)) controller.enqueue(Uint8Array.of(byte));
+        // Deliberately leave the stream open after the terminal event.
+    },
+    cancel() { cancelled = true; }
+}));
+try {
+    await window.onboardingStream.streamQuery("https://mock.invalid", "tenant_001", "test", {
+        invokeMethodAsync: async (...args) => calls.push(args)
+    });
+    const expected = [["HandleToken", "£"], ["HandleDone"]];
+    result.textContent = cancelled && JSON.stringify(calls) === JSON.stringify(expected)
+        ? "PASS" : "FAIL " + JSON.stringify({ calls, cancelled });
+} catch (error) {
+    result.textContent = "FAIL " + error.message;
+}
+</script>

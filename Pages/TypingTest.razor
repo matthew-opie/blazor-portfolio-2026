@@ -6,13 +6,25 @@
 
 <PageTitle>@_pageTitle</PageTitle>
 
+<div class="tt-heading">
+    <h1>Typing practice</h1>
+    @if (_rounds.Count > 0)
+    {
+        <span>@_rounds.Count @(_rounds.Count == 1 ? "round" : "rounds") this session</span>
+    }
+</div>
 <div id="typing-test" class="card">
 
     @if (_loading)
     {
         <p class="tt-cue">Loading...</p>
     }
-    else @if (_phase == Phase.Results)
+    else if (_allPassages.Length == 0)
+    {
+        <p role="alert">No passages are available. Try loading them again.</p>
+        <button class="tt-restart-btn" @onclick="LoadPassages">Reload passages</button>
+    }
+    else if (_phase == Phase.Results)
     {
         <div class="tt-results">
             <div class="tt-results-wpm">
@@ -38,13 +50,37 @@
                 </div>
             </div>
             <p class="tt-results-source">@_attribution</p>
-            <button class="tt-restart-btn" @onclick="Restart">
-                <i class="fa-solid fa-rotate-right"></i> Next Passage
-            </button>
+            @if (_wordCorrect.Take(_wordIndex).Any(correct => !correct))
+            {
+                <section class="tt-review" aria-label="Missed words">
+                    <h2>Missed words</h2>
+                    <div class="tt-pair"><span>You typed</span><span>Expected</span></div>
+                    @for (var i = 0; i < _wordIndex; i++)
+                    {
+                        if (_wordCorrect[i]) continue;
+                        <div class="tt-pair">
+                            <del>@(string.IsNullOrEmpty(_typedWords[i]) ? "(skipped)" : _typedWords[i])</del>
+                            <ins>@_words[i]</ins>
+                        </div>
+                    }
+                </section>
+            }
+            <div class="tt-actions">
+                <button class="tt-restart-btn tt-retry" @ref="_retryRef" @onclick="() => Restart(true)">Retry passage</button>
+                <button class="tt-restart-btn" @onclick="() => Restart(false)">Next passage</button>
+            </div>
         </div>
     }
     else
     {
+        <div class="tt-duration" role="group" aria-label="Test duration">
+            @foreach (var seconds in Durations)
+            {
+                <button disabled="@(_phase == Phase.Typing)"
+                        aria-pressed="@((_duration == seconds).ToString().ToLowerInvariant())"
+                        @onclick="() => SelectDuration(seconds)">@(seconds)s</button>
+            }
+        </div>
         <div class="tt-top-bar">
             <div class="tt-live-stat">
                 <span class="tt-live-val @(_phase != Phase.Typing ? "tt-muted" : "")">@_liveWpm</span>
@@ -96,13 +132,15 @@
 
         @if (_phase == Phase.Idle)
         {
-            <p class="tt-cue"><i class="fa-regular fa-keyboard"></i>&nbsp; Click above or start typing</p>
+            <p class="tt-cue"><i aria-hidden="true"><SiteIcon Name="keyboard" /></i>&nbsp; Type each word, then press Space</p>
         }
     }
 
     @* Always in DOM so focus is never lost on re-render *@
     <input @ref="_inputRef"
            class="tt-ghost-input"
+           aria-label="Type the passage, pressing space after each word"
+           disabled="@(_loading || _allPassages.Length == 0 || _phase == Phase.Results)"
            type="text"
            autocomplete="off"
            autocorrect="off"
@@ -114,7 +152,33 @@
 
 </div>
 
+@if (_rounds.Count > 0)
+{
+    <section class="tt-history" aria-labelledby="practice-history">
+        <h2 id="practice-history">Recent rounds</h2>
+        <table>
+            <thead>
+                <tr><th>Round</th><th>Limit</th><th>WPM</th><th>Accuracy</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var round in _rounds.TakeLast(5).Reverse())
+                {
+                    <tr>
+                        <th scope="row">#@round.Number</th>
+                        <td>@(round.Duration)s</td>
+                        <td>@round.Speed</td>
+                        <td>@round.Accuracy%</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}
+
 @code {
+    private record Round(int Number, int Duration, int Speed, int Accuracy);
+    private readonly List<Round> _rounds = [];
+
 
     // ── Passage data ─────────────────────────────────────────────────────────
     private class Passage
@@ -126,7 +190,12 @@
     private Passage[] _allPassages = Array.Empty<Passage>();
     private bool      _loading     = true;
 
-    private const int TimerLength = 60;
+    private static readonly int[] Durations = [15, 30, 60, 120];
+    private int _duration = 60;
+    private int _passageIndex;
+    private bool _focusInput;
+    private ElementReference _retryRef;
+    private bool _focusRetry;
 
     // ── Phase ────────────────────────────────────────────────────────────────
     private enum Phase { Idle, Typing, Results }
@@ -165,7 +234,7 @@
     private int _elapsedSeconds = 0;
 
     // ── Timer ────────────────────────────────────────────────────────────────
-    private int                      _timeLeft = TimerLength;
+    private int                      _timeLeft = 60;
     private CancellationTokenSource? _cts;
     private DateTime                 _startTime;
 
@@ -180,24 +249,53 @@
 
     // ── Lifecycle ────────────────────────────────────────────────────────────
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync() => LoadPassages();
+
+    private async Task LoadPassages()
     {
-        _allPassages = await Http.GetFromJsonAsync<Passage[]>("data/passages.json")
-                       ?? Array.Empty<Passage>();
-        _loading = false;
-        BuildPassage();
+        _loading = true;
+        try
+        {
+            var passages = await Http.GetFromJsonAsync<Passage[]>("data/passages.json");
+            _allPassages = passages?.Where(p => !string.IsNullOrWhiteSpace(p?.Text)).ToArray() ?? [];
+            if (_allPassages.Length > 0) BuildPassage(false);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or OperationCanceledException)
+        {
+            _allPassages = [];
+        }
+        finally
+        {
+            _loading = false;
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (_focusInput)
+        {
+            _focusInput = false;
             await JS.InvokeVoidAsync("typingTest.init", _inputRef);
+        }
+        if (_focusRetry)
+        {
+            _focusRetry = false;
+            await _retryRef.FocusAsync();
+        }
     }
 
-    private void BuildPassage()
+    private void SelectDuration(int seconds)
     {
-        if (_allPassages.Length == 0) return;
-        var passage = _allPassages[NextPassageIndex()];
+        if (_phase != Phase.Idle) return;
+        _timeLeft = _duration = seconds;
+        _focusInput = true;
+    }
+
+    private void BuildPassage(bool retry)
+    {
+        if (!retry) _passageIndex = NextPassageIndex();
+        var passage = _allPassages[_passageIndex];
+        _focusInput = true;
 
         _attribution  = passage.Attribution;
         _words        = passage.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -211,17 +309,14 @@
         _liveWpm      = 0;
         _liveAcc      = 100;
         _elapsedSeconds = 0;
-        _timeLeft     = TimerLength;
+        _timeLeft     = _duration;
         _phase        = Phase.Idle;
     }
 
-    private async Task Restart()
+    private void Restart(bool retry)
     {
         CancelTimer();
-        BuildPassage();
-        StateHasChanged();
-        await Task.Yield();
-        await JS.InvokeVoidAsync("typingTest.init", _inputRef);
+        BuildPassage(retry);
     }
 
     private async Task FocusInput() =>
@@ -304,17 +399,17 @@
         }
     }
 
-    private async Task CommitWord()
+    private void ScoreWord(bool timedOut)
     {
-        if (_phase != Phase.Typing) return;
-
         var target = _words[_wordIndex];
         var typed  = _currentInput;
 
-        var results = new bool[target.Length];
+        // At the deadline, score only the characters the visitor had time to type.
+        var length = timedOut ? Math.Min(typed.Length, target.Length) : target.Length;
+        var results = new bool[length];
         int correct = 0, wrong = 0;
 
-        for (int i = 0; i < target.Length; i++)
+        for (int i = 0; i < length; i++)
         {
             bool ok = i < typed.Length && typed[i] == target[i];
             results[i] = ok;
@@ -324,12 +419,17 @@
 
         _typedWords[_wordIndex]  = typed;
         _charResults[_wordIndex] = results;
-        _wordCorrect[_wordIndex] = typed == target;
+        _wordCorrect[_wordIndex] = wrong == 0;
         _correctChars += correct;
         _wrongChars   += wrong;
         _wordIndex++;
         _currentInput = "";
+    }
 
+    private async Task CommitWord()
+    {
+        if (_phase != Phase.Typing) return;
+        ScoreWord(timedOut: false);
         await JS.InvokeVoidAsync("typingTest.clearInput", _inputRef);
 
         if (_wordIndex >= _words.Length)
@@ -354,20 +454,26 @@
         if (_phase != Phase.Typing) return;
         var elapsed = (DateTime.UtcNow - _startTime).TotalMinutes;
         if (elapsed < 0.001) { _liveWpm = 0; _liveAcc = 100; return; }
-        _liveWpm = (int)Math.Round(_correctChars / 5.0 / elapsed);
+        _liveWpm = (int)Math.Round(_correctChars / 5.0 / elapsed, MidpointRounding.AwayFromZero);
         int total = _correctChars + _wrongChars;
         _liveAcc  = total > 0 ? (int)Math.Round(_correctChars * 100.0 / total) : 100;
     }
 
     private void FinishTest()
     {
+        if (_phase != Phase.Typing) return;
         CancelTimer();
-        var elapsed = Math.Max((DateTime.UtcNow - _startTime).TotalMinutes, 1.0 / 60);
+        if (_timeLeft == 0 && _currentInput.Length > 0)
+            ScoreWord(timedOut: true);
+        var elapsed = _timeLeft == 0 ? _duration / 60.0
+            : Math.Max((DateTime.UtcNow - _startTime).TotalMinutes, 1.0 / 60);
         _elapsedSeconds = (int)Math.Round(elapsed * 60);
-        _finalWpm = (int)Math.Round(_correctChars / 5.0 / elapsed);
+        _finalWpm = (int)Math.Round(_correctChars / 5.0 / elapsed, MidpointRounding.AwayFromZero);
         int total = _correctChars + _wrongChars;
         _finalAcc = total > 0 ? (int)Math.Round(_correctChars * 100.0 / total) : 100;
+        _rounds.Add(new Round(_rounds.Count + 1, _duration, _finalWpm, _finalAcc));
         _phase    = Phase.Results;
+        _focusRetry = true;
         StateHasChanged();
     }
 
@@ -380,7 +486,8 @@
             try   { await Task.Delay(1000, ct); }
             catch (OperationCanceledException) { return; }
 
-            _timeLeft--;
+            if (ct.IsCancellationRequested) return;
+            _timeLeft = Math.Max(0, _duration - (int)(DateTime.UtcNow - _startTime).TotalSeconds);
             UpdateLiveStats();
             StateHasChanged();
 

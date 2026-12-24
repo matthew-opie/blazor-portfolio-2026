@@ -1,267 +1,271 @@
 @page "/resume"
-<PageTitle>mattopie.com - Résumé</PageTitle>
-<div id="resume-title">
-    <h1>Matt Opie</h1>
+<PageTitle>Matt Opie · Résumé</PageTitle>
+
+<header id="resume-title">
+    <div>
+        <h1>Matt Opie</h1>
+        <p>Senior Software Engineer</p>
+    </div>
+    <div class="resume-actions">
+        <div class="view-choice" role="group" aria-label="Résumé view">
+            <button class="full-view" aria-pressed="@((!_compact).ToString().ToLowerInvariant())" @onclick="() => _compact = false">Full</button>
+            <button class="compact-view" aria-pressed="@_compact.ToString().ToLowerInvariant()" @onclick="() => _compact = true">Compact</button>
+        </div>
+        <a class="pdf" href="/documents/resume.pdf" download="Matt-Opie-Resume.pdf">Download PDF <span aria-hidden="true">↓</span></a>
+    </div>
     <div class="contact-info">
-        Boston, MA | (850) 496-6373 |
-        <a href="mailto:matt@mattopie.com">matt@mattopie.com</a> |
-        <a href="https://linkedin.com/in/matthew-opie" target="_blank">linkedin.com/in/matthew-opie</a>
+        <span>Boston, MA</span>
+        <a href="tel:+18504966373">(850) 496-6373</a>
+        <a href="mailto:matt@mattopie.com">matt@mattopie.com</a>
+        <a href="https://linkedin.com/in/matthew-opie" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
     </div>
-</div>
-<div class="resume-body">
-<div class="resume-quotes resume-section">
-    <div id="recommendations" class="resume-subsection">
-        <i id="quote-text">
-            "In my time working with Matt, he demonstrated strong technical abilities and a dedicated
-            work ethic. As a member of my team, Matt achieved key results for clients and end users of our software
-            platform in record times. Matt is an extremely friendly and good-hearted person. He would be an asset to
-            any development team."
-        </i>
-        <br/>
-        <div id="quote-attribution">
-            -Nick Pickering, Former Supervisor and Development Lead at
-            <a id="gs-link" href="https://go.greenshades.com/" target="_blank">Greenshades</a>
-        </div>
-    </div>
-</div>
-<div class="resume-section">
-    <div id="resume-summary" class="resume-subsection">
-        <h2>Summary</h2>
-        <p class="summary-text">
-            Senior Software Engineer specializing in scalable .NET/C# backends, API development, and modern cloud integrations.
-            Proven track record of owning end-to-end system architecture, driving CI/CD automation, and delivering
-            high-availability microservices. Deeply focused on system security, performance optimization, and engineering
-            robust, compliance-heavy enterprise applications.
-        </p>
-    </div>
-</div>
-<div class="resume-section">
-    <div id="resume-skills" class="resume-subsection">
-        <h2>Technical Skills</h2>
-        <ul class="skills-list">
-            <li><strong>Languages:</strong> C#, TypeScript, JavaScript, Python, SQL</li>
-            <li><strong>Frameworks &amp; Libraries:</strong> .NET 8 / .NET 10, Angular, Vue.js, jQuery, MATLAB</li>
-            <li><strong>Cloud &amp; DevOps:</strong> Azure DevOps, Azure KeyVault, CI/CD, Git, OAuth2 / Okta, AWS (Lambda, S3, SQS, DynamoDB)</li>
-            <li><strong>AI / Data:</strong> RAG, Vector Search (Qdrant), OpenAI API, MCP, RAGAS, Hybrid Retrieval (BM25 + dense)</li>
-            <li><strong>Tools &amp; Platforms:</strong> Datadog, Splunk, SolarWinds, Linux, AI-Assisted Development (Cursor, Claude, ChatGPT)</li>
-            <li><strong>Specialties:</strong> Enterprise API Architecture, Microservices, Multi-Tenancy, Secure Logging, Performance Optimization</li>
-        </ul>
-    </div>
-</div>
-<div class="resume-section">
-    <div id="resume-projects" class="resume-subsection">
-        <h2>Selected Technical Projects</h2>
-        <div class="experience-row">
-            <div class="experience-header">
-                <div class="company-name">Multi-Tenant RAG Onboarding Platform (Portfolio Demo)</div>
-                <div class="dates">2025 – 2026 · <a href="https://www.mattopie.com/onboarding" target="_blank">Live Demo</a></div>
-            </div>
-            <div class="job-title">Architect &amp; Full-Stack Developer</div>
-            <div class="job-description">
-                <ul>
-                    <li>
-                        Built a production-style institutional onboarding demo on <strong>.NET 10 AWS Lambda</strong> with
-                        hybrid RAG (BM25 + Qdrant RRF fusion), multi-chunk PDF citations, and tenant-isolated DynamoDB/Qdrant partitions.
-                    </li>
-                    <li>
-                        Exposed compliance tools via a standalone <strong>MCP Streamable HTTP server</strong> (Cursor-compatible)
-                        and wired the query Lambda as an MCP client with graceful degradation when the server is unavailable.
-                    </li>
-                    <li>
-                        Delivered end-to-end <strong>SSE token streaming</strong> (Lambda response streaming + OpenAI + Blazor WASM),
-                        async S3→SQS document ingest, cached RAGAS faithfulness evals, golden regression scripts, and unit tests.
-                    </li>
-                </ul>
-            </div>
-        </div>
-        <div class="experience-row">
-            <div class="experience-header">
-                <div class="company-name">Greenfield Enterprise Insurance API Ecosystem</div>
-                <div class="dates">Confidential Client (via Infinity)</div>
-            </div>
-            <div class="job-title">Sole Developer &amp; Architect</div>
-            <div class="job-description">
-                <ul>
-                    <li>
-                        Served as the sole developer and architect for a high-performance, greenfield multi-tenant enterprise API system in
-                        <strong>.NET 10</strong>, orchestrating complex insurance quoting, risk rating, document uploads, and high-volume data ingestion.
-                    </li>
-                    <li>
-                        Engineered dynamic, tenant-based client routing to securely manage complex API interactions with over two dozen internal
-                        lines-of-business services and external industry platforms, including <strong>Vertafore</strong> and <strong>Verisk</strong>.
-                    </li>
-                    <li>
-                        Designed a highly secure and observable infrastructure utilizing <strong>Azure KeyVault</strong> for centralized secrets management,
-                        comprehensive structured logging, and enterprise-level health monitoring.
-                    </li>
-                    <li>
-                        Established rigorous software quality standards from the ground up, achieving <strong>90%+ automated test coverage</strong>
-                        alongside fully automated, zero-touch CI/CD deployment pipelines.
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </div>
-</div>
-<div class="resume-section">
-    <div id="resume-experience" class="resume-subsection">
-        <h2>Experience</h2>
-        <div class="experience-row" id="infinity-div">
-            <div class="experience-header">
-                <h6 class="company-name" id="infinity">
-                    <a href="https://www.infinity-software.com/" target="_blank">Infinity Software Development, FL (Remote) - Consulting</a>
-                </h6>
-                <p class="dates">December 2022 - Present</p>
-            </div>
-            <div class="job-title">Software Engineer / Analyst</div>
-            <div class="job-description">
-                <ul>
-                    <li>
-                        Serve as the lead consulting developer for a large-scale insurance enterprise application built using .NET/C# and Vue.js,
-                        owning end-to-end feature delivery and technical direction.
-                    </li>
-                    <li>
-                        Accelerated feature delivery and streamlined architectural refactoring by integrating modern AI-assisted engineering tools
-                        (Cursor, Claude Code, ChatGPT) into daily development workflows.
-                    </li>
-                    <li>
-                        Onboarded and mentored two developers, serving as the technical lead to accelerate their domain knowledge and successfully
-                        integrate them into the project's delivery pipeline.
-                    </li>
-                    <li>
-                        Served as the sole developer on the project for the initial phases, consistently delivering high-quality results that
-                        strengthened client trust and directly led to expanded project scope and additional engagements for the company.
-                    </li>
-                    <li>
-                        Led the successful userbase migration to Okta OAuth2, achieving full authentication cutover with zero downtime.
-                    </li>
-                    <li>
-                        Implemented numerous UX, performance, and workflow improvements to streamline underwriter and administrator operations,
-                        handling all enhancements as a solo developer.
-                    </li>
-                </ul>
-            </div>
-        </div>
-        <div class="experience-row" id="greenshades-div">
-            <div class="experience-header">
-                <div class="icon-and-company">
-                    <a href="https://go.greenshades.com/" target="_blank">
-                        <img class="company-icon" src="images/icons/greenshades.jfif" alt=""/>
-                    </a>
-                    <h6 class="company-name" id="greenshades">
-                        <a href="https://go.greenshades.com/" target="_blank">Greenshades Software, Jacksonville, FL (Remote)</a>
-                    </h6>
+</header>
+
+<div class="resume-layout">
+    <nav class="resume-nav" aria-label="Résumé sections">
+        <a href="/resume#resume-summary">Summary</a>
+        <a href="/resume#resume-experience">Experience</a>
+        <a href="/resume#resume-projects">Projects</a>
+        <a href="/resume#resume-skills">Skills</a>
+        <a href="/resume#resume-patents">Patents &amp; awards</a>
+        <a href="/resume#resume-education">Education</a>
+        <a href="/resume#recommendations">Recommendation</a>
+    </nav>
+    <div class="resume-body" @key="_compact">
+        <section id="resume-summary" tabindex="-1">
+            <h2>Summary</h2>
+            <p>I lead feature delivery for an insurance platform built with .NET and Vue.js. My work covers API design, tenant isolation, authentication, and cloud deployments. Earlier in my career, I built computer vision systems for medical device manufacturing.</p>
+        </section>
+        <section id="resume-experience" tabindex="-1">
+            <h2>Experience</h2>
+            <div class="experience-row" id="infinity-div">
+                <div class="experience-header">
+                    <h3 class="company-name" id="infinity">
+                        <a href="https://www.infinity-software.com/" target="_blank" rel="noopener noreferrer">Infinity Software Development, FL (Remote) - Consulting</a>
+                    </h3>
+                    <p class="dates">December 2022 - Present</p>
                 </div>
-                <p class="dates">November 2021 - December 2022</p>
+                <details class="job-description" open="@(!_compact)">
+                    <summary class="job-title">Software Engineer / Analyst</summary>
+                    <ul>
+                        <li>
+                            Serve as the lead consulting developer for a large-scale insurance enterprise application built using .NET/C# and Vue.js,
+                            owning end-to-end feature delivery and technical direction.
+                        </li>
+                        <li>
+                            Accelerated feature delivery and streamlined architectural refactoring by integrating modern AI-assisted engineering tools
+                            (Cursor, Claude Code, ChatGPT) into daily development workflows.
+                        </li>
+                        <li>
+                            Onboarded and mentored two developers, serving as the technical lead to accelerate their domain knowledge and successfully
+                            integrate them into the project's delivery pipeline.
+                        </li>
+                        <li>
+                            Served as the sole developer on the project for the initial phases, consistently delivering high-quality results that
+                            strengthened client trust and directly led to expanded project scope and additional engagements for the company.
+                        </li>
+                        <li>
+                            Led the successful userbase migration to Okta OAuth2, achieving full authentication cutover with zero downtime.
+                        </li>
+                        <li>
+                            Implemented numerous UX, performance, and workflow improvements to streamline underwriter and administrator operations,
+                            handling all enhancements as a solo developer.
+                        </li>
+                    </ul>
+                </details>
             </div>
-            <div class="job-title">Software Developer II</div>
-            <div class="job-description">
-                <ul>
-                    <li>
-                        Developed and delivered key features for Payroll SaaS applications using Angular, C#, and SQL within a domain-driven microservice architecture.
-                    </li>
-                    <li>
-                        Migrated legacy .NET ASPX settings pages to Angular, preserving full automation and test coverage while improving maintainability.
-                    </li>
-                    <li>
-                        Led multiple performance-improvement initiatives, using Datadog, SolarWinds, and Splunk to diagnose issues and reduce page load times by up to 90%.
-                    </li>
-                    <li>
-                        Contributed across front-end and back-end for the company's primary profit center, producing SOLID, maintainable, self-documenting features
-                        in an Agile CI/CD environment with 95%+ test coverage.
-                    </li>
-                    <li>
-                        Wrote, tested, and launched a complete retirement catch-up contribution feature used by thousands of employees across the client base.
-                    </li>
-                </ul>
-            </div>
-        </div>
-        <div class="experience-row">
-            <div class="experience-header">
-                <div class="icon-and-company">
-                    <a href="https://www.jjvision.com/" target="_blank">
-                        <img class="company-icon" src="images/icons/jnj.jfif" alt=""/>
-                    </a>
-                    <h6 class="company-name" id="jnj">
-                        <a href="https://www.jjvision.com/" target="_blank">Johnson &amp; Johnson Vision, Jacksonville, FL</a>
-                    </h6>
+            <div class="experience-row" id="greenshades-div">
+                <div class="experience-header">
+                    <div class="icon-and-company">
+                        <img class="company-icon" width="28" height="28" loading="lazy" decoding="async" src="images/icons/greenshades.jfif" alt=""/>
+                        <h3 class="company-name" id="greenshades">
+                            <a href="https://go.greenshades.com/" target="_blank" rel="noopener noreferrer">Greenshades Software, Jacksonville, FL (Remote)</a>
+                        </h3>
+                    </div>
+                    <p class="dates">November 2021 - December 2022</p>
                 </div>
-                <p class="dates">May 2018 - November 2021</p>
+                <details class="job-description" open="@(!_compact)">
+                    <summary class="job-title">Software Developer II</summary>
+                    <ul>
+                        <li>
+                            Developed and delivered key features for Payroll SaaS applications using Angular, C#, and SQL within a domain-driven microservice architecture.
+                        </li>
+                        <li>
+                            Migrated legacy .NET ASPX settings pages to Angular, preserving full automation and test coverage while improving maintainability.
+                        </li>
+                        <li>
+                            Led multiple performance-improvement initiatives, using Datadog, SolarWinds, and Splunk to diagnose issues and reduce page load times by up to 90%.
+                        </li>
+                        <li>
+                            Contributed across front-end and back-end for the company's primary profit center, producing SOLID, maintainable, self-documenting features
+                            in an Agile CI/CD environment with 95%+ test coverage.
+                        </li>
+                        <li>
+                            Wrote, tested, and launched a complete retirement catch-up contribution feature used by thousands of employees across the client base.
+                        </li>
+                    </ul>
+                </details>
             </div>
-            <div class="job-title">Engineer 2, R&amp;D</div>
-            <div class="job-description">
-                <ul>
-                    <li>
-                        Acted as the computer vision SME, developing Cognex In-Sight inspection systems and custom .NET/C# tools to support automated quality control.
-                    </li>
-                    <li>
-                        Built and unified multiple MVVM-based .NET applications and authored automated test suites for clinical inspection and manufacturing systems.
-                    </li>
-                    <li>
-                        Developed a MATLAB machine-learning model for defect detection, improving the accuracy of sealed-lens inspection processes.
-                    </li>
-                    <li>
-                        Led cross-functional engineering efforts on multiple $80K-$600K R&amp;D initiatives, defining system requirements, validating automated equipment,
-                        and coordinating with manufacturing teams.
-                    </li>
-                    <li>
-                        Delivered electromechanical and software improvements that increased production throughput from 60k to 120k+ units per day.
-                    </li>
-                    <li>
-                        Wrote low-level PLC and driver-level control code to interface manufacturing systems with injection-molding machines, enabling synchronized real-time industrial automation.
-                    </li>
-                </ul>
-            </div>
-        </div>
-        <div class="experience-row">
-            <div class="experience-header">
-                <div class="icon-and-company">
-                    <a href="https://www.androsysinc.com/" target="_blank">
-                        <img class="company-icon" src="images/icons/andromeda-systems.jfif" alt=""/>
-                    </a>
-                    <h6 class="company-name" id="andromeda-systems">
-                        <a href="https://www.androsysinc.com/" target="_blank">Andromeda Systems Inc., Orange Park, FL</a>
-                    </h6>
+            <div class="experience-row">
+                <div class="experience-header">
+                    <div class="icon-and-company">
+                        <img class="company-icon" width="28" height="28" loading="lazy" decoding="async" src="images/icons/jnj.jfif" alt=""/>
+                        <h3 class="company-name" id="jnj">
+                            <a href="https://www.jjvision.com/" target="_blank" rel="noopener noreferrer">Johnson &amp; Johnson Vision, Jacksonville, FL</a>
+                        </h3>
+                    </div>
+                    <p class="dates">May 2018 - November 2021</p>
                 </div>
-                <p class="dates">May 2017 - May 2018</p>
+                <details class="job-description" open="@(!_compact)">
+                    <summary class="job-title">Engineer 2, R&amp;D</summary>
+                    <ul>
+                        <li>
+                            Acted as the computer vision SME, developing Cognex In-Sight inspection systems and custom .NET/C# tools to support automated quality control.
+                        </li>
+                        <li>
+                            Built and unified multiple MVVM-based .NET applications and authored automated test suites for clinical inspection and manufacturing systems.
+                        </li>
+                        <li>
+                            Developed a MATLAB machine-learning model for defect detection, improving the accuracy of sealed-lens inspection processes.
+                        </li>
+                        <li>
+                            Led cross-functional engineering efforts on multiple $80K-$600K R&amp;D initiatives, defining system requirements, validating automated equipment,
+                            and coordinating with manufacturing teams.
+                        </li>
+                        <li>
+                            Delivered electromechanical and software improvements that increased production throughput from 60k to 120k+ units per day.
+                        </li>
+                        <li>
+                            Wrote low-level PLC and driver-level control code to interface manufacturing systems with injection-molding machines, enabling synchronized real-time industrial automation.
+                        </li>
+                    </ul>
+                </details>
             </div>
-            <div class="job-title">Electrical Engineering Intern</div>
-            <div class="job-description">
-                <ul>
-                    <li>
-                        Built a multithreaded automated data-collection system using Python, Linux, MySQL, and Apache.
-                    </li>
-                    <li>
-                        Developed a REST API and web-based admin console (HTML/CSS/JavaScript) to support system monitoring and configuration.
-                    </li>
-                </ul>
+            <div class="experience-row">
+                <div class="experience-header">
+                    <div class="icon-and-company">
+                        <img class="company-icon" width="28" height="28" loading="lazy" decoding="async" src="images/icons/andromeda-systems.jfif" alt=""/>
+                        <h3 class="company-name" id="andromeda-systems">
+                            <a href="https://www.androsysinc.com/" target="_blank" rel="noopener noreferrer">Andromeda Systems Inc., Orange Park, FL</a>
+                        </h3>
+                    </div>
+                    <p class="dates">May 2017 - May 2018</p>
+                </div>
+                <details class="job-description" open="@(!_compact)">
+                    <summary class="job-title">Electrical Engineering Intern</summary>
+                    <ul>
+                        <li>
+                            Built a multithreaded automated data-collection system using Python, Linux, MySQL, and Apache.
+                        </li>
+                        <li>
+                            Developed a REST API and web-based admin console (HTML/CSS/JavaScript) to support system monitoring and configuration.
+                        </li>
+                    </ul>
+                </details>
             </div>
-        </div>
+        </section>
+        <section id="resume-projects" tabindex="-1">
+            <h2>Selected Technical Projects</h2>
+            <div class="experience-row">
+                <div class="experience-header">
+                    <h3 class="company-name">Multi-Tenant RAG Onboarding Platform (Portfolio Demo)</h3>
+                    <div class="dates">2025 – 2026 · <a href="/onboarding">Live Demo</a></div>
+                </div>
+                <details class="job-description" open="@(!_compact)">
+                    <summary class="job-title">Architect &amp; Full-Stack Developer</summary>
+                    <ul>
+                        <li>
+                            Built a production-style institutional onboarding demo on <strong>.NET 10 AWS Lambda</strong> with
+                            hybrid RAG (BM25 + Qdrant RRF fusion), multi-chunk PDF citations, and tenant-isolated DynamoDB/Qdrant partitions.
+                        </li>
+                        <li>
+                            Exposed compliance tools via a standalone <strong>MCP Streamable HTTP server</strong> (Cursor-compatible)
+                            and wired the query Lambda as an MCP client with graceful degradation when the server is unavailable.
+                        </li>
+                        <li>
+                            Delivered end-to-end <strong>SSE token streaming</strong> (Lambda response streaming + OpenAI + Blazor WASM),
+                            async S3→SQS document ingest, cached RAGAS faithfulness evals, golden regression scripts, and unit tests.
+                        </li>
+                    </ul>
+                </details>
+            </div>
+            <div class="experience-row">
+                <div class="experience-header">
+                    <h3 class="company-name">Greenfield Enterprise Insurance API Ecosystem</h3>
+                    <div class="dates">Confidential Client (via Infinity)</div>
+                </div>
+                <details class="job-description" open="@(!_compact)">
+                    <summary class="job-title">Sole Developer &amp; Architect</summary>
+                    <ul>
+                        <li>
+                            Served as the sole developer and architect for a high-performance, greenfield multi-tenant enterprise API system in
+                            <strong>.NET 10</strong>, orchestrating complex insurance quoting, risk rating, document uploads, and high-volume data ingestion.
+                        </li>
+                        <li>
+                            Engineered dynamic, tenant-based client routing to securely manage complex API interactions with over two dozen internal
+                            lines-of-business services and external industry platforms, including <strong>Vertafore</strong> and <strong>Verisk</strong>.
+                        </li>
+                        <li>
+                            Designed a highly secure and observable infrastructure utilizing <strong>Azure KeyVault</strong> for centralized secrets management,
+                            comprehensive structured logging, and enterprise-level health monitoring.
+                        </li>
+                        <li>
+                            Established rigorous software quality standards from the ground up, achieving <strong>90%+ automated test coverage</strong>
+                            alongside fully automated, zero-touch CI/CD deployment pipelines.
+                        </li>
+                    </ul>
+                </details>
+            </div>
+        </section>
+        <section id="resume-skills" tabindex="-1">
+            <h2>Technical Skills</h2>
+            <ul class="skills-list">
+                <li><strong>Languages:</strong> C#, TypeScript, JavaScript, Python, SQL</li>
+                <li><strong>Frameworks &amp; Libraries:</strong> .NET 8 / .NET 10, Angular, Vue.js, jQuery, MATLAB</li>
+                <li><strong>Cloud &amp; DevOps:</strong> Azure DevOps, Azure KeyVault, CI/CD, Git, OAuth2 / Okta, AWS (Lambda, S3, SQS, DynamoDB)</li>
+                <li><strong>AI / Data:</strong> RAG, Vector Search (Qdrant), OpenAI API, MCP, RAGAS, Hybrid Retrieval (BM25 + dense)</li>
+                <li><strong>Tools &amp; Platforms:</strong> Datadog, Splunk, SolarWinds, Linux, AI-Assisted Development (Cursor, Claude, ChatGPT)</li>
+                <li><strong>Specialties:</strong> Enterprise API Architecture, Microservices, Multi-Tenancy, Secure Logging, Performance Optimization</li>
+            </ul>
+        </section>
+        <section id="resume-patents" tabindex="-1">
+            <h2>Patents &amp; Awards</h2>
+            <ul class="awards-list">
+                <li><strong><a href="https://patents.google.com/patent/US12517006B2/en" target="_blank" rel="noopener noreferrer">U.S. Patent 12,517,006 ↗</a></strong> · January 6, 2026<br />
+                    Co-inventor of a computer vision system for inspecting sealed contact lens packages.</li>
+                <li><strong>J&amp;J Inspire Award (May 2020, July 2020):</strong> Recognized for key contributions to high-priority projects in the Medical Device division.</li>
+                <li><strong>Best Senior Capstone Project (Interdisciplinary Engineering, 2019):</strong> Awarded for designing and programming a fully operational automated saw system at the University of North Florida.</li>
+            </ul>
+        </section>
+        <section id="resume-education" tabindex="-1">
+            <h2>Education</h2>
+            <ul class="education-list">
+                <li>
+                    <strong>University of North Florida, Jacksonville, FL:</strong> Bachelor of Science in Electrical Engineering (BSEE) | May 2019.
+                    <em>President of UNF IEEE 2019, Vice President of UNF IEEE 2018, Captain and lead programmer of UNF IEEE Robotics Team 2018, 2019.</em>
+                </li>
+                <li>
+                    <strong>Northwest Florida State College, Niceville, FL:</strong> Associate of Arts (AA) | May 2004.
+                    <em>Collegiate high school program - matriculated with AA degree.</em>
+                </li>
+            </ul>
+        </section>
+        <section id="recommendations" tabindex="-1">
+            <h2>Recommendation</h2>
+            <blockquote>
+                "In my time working with Matt, he demonstrated strong technical abilities and a dedicated
+                work ethic. As a member of my team, Matt achieved key results for clients and end users of our software
+                platform in record times. Matt is an extremely friendly and good-hearted person. He would be an asset to
+                any development team."
+            </blockquote>
+            <div id="quote-attribution">
+                Nick Pickering, Former Supervisor and Development Lead at
+                <a id="gs-link" href="https://go.greenshades.com/" target="_blank" rel="noopener noreferrer">Greenshades</a>
+            </div>
+        </section>
     </div>
 </div>
-<div id="resume-patents" class="resume-section">
-    <div class="resume-subsection">
-        <h2>Patents &amp; Awards</h2>
-        <ul class="awards-list">
-            <li><strong>U.S. Patent - US20230065811A1:</strong> Quality control system for sealed lens packages using computer vision and MATLAB-based machine learning.</li>
-            <li><strong>J&amp;J Inspire Award (May 2020, July 2020):</strong> Recognized for key contributions to high-priority projects in the Medical Device division.</li>
-            <li><strong>Best Senior Capstone Project (Interdisciplinary Engineering, 2019):</strong> Awarded for designing and programming a fully operational automated saw system at the University of North Florida.</li>
-        </ul>
-    </div>
-</div>
-<div id="resume-education" class="resume-section">
-    <div class="resume-subsection">
-        <h2>Education</h2>
-        <ul class="education-list">
-            <li>
-                <strong>University of North Florida, Jacksonville, FL:</strong> Bachelor of Science in Electrical Engineering (BSEE) | May 2019.
-                <em>President of UNF IEEE 2019, Vice President of UNF IEEE 2018, Captain and lead programmer of UNF IEEE Robotics Team 2018, 2019.</em>
-            </li>
-            <li>
-                <strong>Northwest Florida State College, Niceville, FL:</strong> Associate of Arts (AA) | May 2004.
-                <em>Collegiate high school program - matriculated with AA degree.</em>
-            </li>
-        </ul>
-    </div>
-</div>
-</div>
+
+@code {
+    private bool _compact;
+}

@@ -4,21 +4,24 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mattopie.com</title>
+    <title>Matt Opie · Senior Software Engineer</title>
+    <meta name="description" content="Matt Opie, a Boston-based software engineer building .NET applications. Explore working demos of computer vision, compliance search, and tools for the browser." />
+    <meta name="theme-color" content="#080c14" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <base href="/" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
     <link rel="stylesheet" href="css/app.css" />
     <link rel="stylesheet" href="css/ob-tooltip.css" />
-    <link rel="icon" type="image/png" href="favicon.png" />
     <link href="blazor-portfolio-2026.styles.css" rel="stylesheet" />
 </head>
 
 <body>
     <div id="app">
-        <div style="position:absolute; top:30vh; width:100%; text-align:center">
-            <div id="loading">Loading...</div>
-            <div class="spinner-border" role="status"></div>
+        <div class="launch" role="status">
+            <img src="/mark.svg" width="56" height="56" alt="" />
+            <strong>Matt Opie</strong>
+            <span class="launch-track" aria-hidden="true"></span>
+            <span class="launch-progress">Loading </span>
+            <noscript>Enable JavaScript to open the portfolio, or <a href="/documents/resume.pdf">read the résumé PDF</a>.</noscript>
         </div>
     </div>
     <div id="blazor-error-ui">
@@ -26,12 +29,11 @@
         <a class="reload" href="">Reload</a>
         <a class="dismiss">🗙</a>
     </div>
+    <script src="./js/site-navigation.js"></script>
     <script src="./js/ob-tooltip.js"></script>
     <script src="./js/onboarding-prefs.js"></script>
     <script src="./js/onboarding-stream.js"></script>
-    <script src="_framework/blazor.webassembly.js"></script>
-    <script crossorigin="anonymous" src="https://kit.fontawesome.com/aa9cb75e15.js"></script>
     <script src="./js/extensions.js"></script>
-    <script src="./js/cv-engine.js"></script>
+    <script src="_framework/blazor.webassembly.js"></script>
 </body>
 </html>

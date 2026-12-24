@@ -1,36 +1,40 @@
 @page "/"
-<PageTitle>mattopie.com</PageTitle>
+@using blazor_portfolio_2026.Models
 
-<div class="hero">
-    <div class="hero-content">
-        <p class="hero-eyebrow">Hi, I'm</p>
+<PageTitle>Matt Opie · Senior Software Engineer in Boston</PageTitle>
+
+<section class="intro" aria-labelledby="name">
+    <div class="identity">
+        <p class="location">Boston, MA</p>
         <h1 id="name">Matt Opie</h1>
-        <h2 class="hero-sub">Senior Software Engineer</h2>
-        <p class="hero-location">
-            <i class="fa-solid fa-location-dot"></i> Boston, MA
-        </p>
-        <div class="hero-cta">
-            <a class="btn-primary" href="resume">View Résumé</a>
-            <a class="btn-secondary" href="portfolio">See Projects</a>
+        <p class="role">Senior Software Engineer</p>
+    </div>
+    <div class="portrait-frame"><PortraitLab /></div>
+    <div class="background">
+        <div class="intro-actions">
+            <a class="primary" href="/portfolio">Browse projects <span aria-hidden="true">→</span></a>
+            <a href="/resume">View résumé</a>
         </div>
+        <p>I lead development on an insurance platform built with .NET and Vue.js.</p>
+        <p>My electrical engineering background took me to Johnson &amp; Johnson Vision, where I co-invented a <a href="#lens-inspection">patented system for inspecting sealed contact lens packages</a>.</p>
     </div>
-</div>
+</section>
 
-<div class="bio-card card">
-    <div class="bio-photo">
-        <img class="headshot" src="images/headshot-business-card.png" alt="Matt Opie" />
+<section aria-labelledby="featured">
+    <div class="section-head">
+        <h2 id="featured">Selected work</h2>
+        <a href="/portfolio">All projects <span aria-hidden="true">→</span></a>
     </div>
-    <div class="bio-text">
-        <p>
-            Full-stack engineer with an electrical engineering background and 7+ years building enterprise software.
-            At Johnson &amp; Johnson Vision I co-invented a U.S.-patented computer vision quality control system
-            and led capital projects up to $600K. That background in applied CV is what eventually led to the
-            <a href="/cv">playground on this site</a>.
-        </p>
-        <p>
-            Currently working as a lead consultant, owning end-to-end feature delivery for a large-scale insurance
-            platform on .NET and Vue.js. If something here caught your eye,
-            <a href="mailto:matt@mattopie.com">get in touch</a>.
-        </p>
+    <div class="featured-grid">
+        @foreach (var project in PortfolioProject.All.Where(p => p.Featured))
+        {
+            <a class="feature" href="@project.Path">
+                <ProjectArt Path="@project.Path" />
+                <h3>@project.Name <span aria-hidden="true">↗</span></h3>
+                <p>@project.Summary</p>
+            </a>
+        }
     </div>
-</div>
+</section>
+
+<LensInspection />
