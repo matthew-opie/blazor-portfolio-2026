@@ -86,6 +86,12 @@ window.notifications = {
     }
 };
 window.onboardingChat = {
+    revealLatestQuestion(transcript) {
+        const questions = transcript?.querySelectorAll(".chat-bubble--user");
+        const latest = questions?.[questions.length - 1];
+        if (!latest) return;
+        transcript.scrollTop += latest.getBoundingClientRect().top - transcript.getBoundingClientRect().top - 8;
+    },
     revealMatch(transcript) {
         const match = transcript?.querySelector(".chat-content > mark");
         if (!match) return;
