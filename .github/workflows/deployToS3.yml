@@ -53,6 +53,9 @@ jobs:
     needs: build
     name: Deploy
     runs-on: ubuntu-latest
+    concurrency:
+      group: portfolio-production-bucket
+      cancel-in-progress: false
     steps:
  
     # Download artifacts
@@ -61,36 +64,14 @@ jobs:
       with:
         name: blazorStaticSite
 
-    - name: Deploy to S3 🚀
-      uses: jakejarvis/s3-sync-action@master
+    # The deploy job needs the versioned upload script from this commit.
+    - uses: actions/checkout@v4
       with:
-        args: --acl public-read --follow-symlinks --delete
-      env:
-        AWS_S3_BUCKET: 'www.mattopie.com'
-        AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-        AWS_REGION: 'us-east-1'    # optional: defaults to us-east-1
-        SOURCE_DIR: 'wwwroot'      # optional: defaults to entire repository
+        path: deploy-source
 
-    # After sync so --delete cannot wipe bare route keys, and HTML shells always win with no-cache.
-    - name: Set no-cache on HTML shells
+    - name: Publish assets and then switch the HTML shells
       env:
         AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
         AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         AWS_DEFAULT_REGION: us-east-1
-      run: |
-        CACHE="no-cache, no-store, must-revalidate"
-        INDEX="wwwroot/index.html"
-        ROUTES="portfolio onboarding resume cv markdown typing pomodoro weather counter cv/licenses"
-
-        aws s3 cp "$INDEX" "s3://www.mattopie.com/index.html" \
-          --acl public-read --content-type text/html --cache-control "$CACHE"
-        aws s3 cp "wwwroot/404.html" "s3://www.mattopie.com/404.html" \
-          --acl public-read --content-type text/html --cache-control "$CACHE"
-
-        for route in $ROUTES; do
-          aws s3 cp "wwwroot/$route/index.html" "s3://www.mattopie.com/$route" \
-            --acl public-read --content-type text/html --cache-control "$CACHE"
-          aws s3 cp "wwwroot/$route/index.html" "s3://www.mattopie.com/$route/index.html" \
-            --acl public-read --content-type text/html --cache-control "$CACHE"
-        done
+      run: bash deploy-source/scripts/deploy-static-site.sh wwwroot s3://www.mattopie.com
