@@ -87,10 +87,11 @@
         await wait(() => q(".cv-load-btn"));
         check(requests === 0, "unexpected camera request");
         q(".sample-photo").click();
-        await wait(() => q(".compare-split") && q(".cv-canvas").width === 587);
+        await wait(() => q(".compare-split") && q(".cv-canvas").width === 400);
         check(document.querySelectorAll(".tool-btn").length === 14, "photo tools");
         const photo = q(".cv-canvas");
-        const sample = () => photo.getContext("2d").getImageData(400, 200, 1, 1).data.join();
+        const sample = () => photo.getContext("2d")
+            .getImageData(Math.floor(photo.width * 0.75), Math.floor(photo.height / 2), 1, 1).data.join();
         const edge = sample();
         Array.from(document.querySelectorAll(".tool-btn")).find(el => el.textContent === "Invert").click();
         await wait(() => sample() !== edge);

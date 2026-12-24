@@ -5,9 +5,9 @@
     <div class="image-plane">
         <picture>
             <source type="image/webp" sizes="(max-width: 700px) 251px, (max-width: 960px) calc(36vw - 34px), 308px"
-                    srcset="/images/portrait-256.webp 256w, /images/portrait-384.webp 384w, /images/portrait-512.webp 512w, /images/portrait-587.webp 587w" />
-            <img @ref="_image" class="portrait" src="/images/headshot-business-card.png" width="587" height="587"
-                 alt="Matt Opie" fetchpriority="high" />
+                    srcset="/images/matthew-opie-256.webp 256w, /images/matthew-opie-400.webp 400w" />
+            <img @ref="_image" class="portrait" src="/images/matthew-opie.png" width="400" height="400"
+                 alt="Matt Opie, senior software engineer in Boston" fetchpriority="high" />
         </picture>
         <canvas @ref="_canvas" width="440" height="440" hidden="@(_mode == Appearance.Photo)" aria-hidden="true"></canvas>
         <span class="frame" aria-hidden="true"></span>

@@ -1,10 +1,11 @@
 # Agent handoff
 
-- Home uses a responsive WebP portrait with the original PNG as fallback. Keep the sizes attribute in Components/PortraitLab.razor aligned with the home grid. The vision playground imports its engine on entry and uses the full 587px sample for consistent processing. Run tests/timer-vision.browser.js before Blazor without preloading the engine.
+- Home uses a responsive WebP portrait with the original PNG as fallback. Keep the sizes attribute in Components/PortraitLab.razor aligned with the home grid. The vision playground imports its engine on entry and uses the full 400px sample for consistent processing. Run tests/timer-vision.browser.js before Blazor without preloading the engine.
 - The home inspection illustration is a schematic based on the published patent US12517006B2. It uses no manufacturing images or inference.
 - Run tests/typing-clock.browser.js in an isolated /typing session with real time for six rounds (about eight minutes). Live and final WPM round half units up. Browser fixtures belong only in an isolated site copy and must never ship in wwwroot.
 
-- ECC runs 15 offline checks. See docs/agent-workflow.md for setup.
+- ECC runs 16 offline checks. See docs/agent-workflow.md for setup.
+- Search summaries come from wwwroot/js/portfolio-search.js. Generate the sitemap and route HTML in the published web root using scripts/generate-spa-fallbacks.sh. Keep both bare URLs and directory indexes mapped to the matching page. The local home template must match the generated home page.
 - Stop aborts the browser request and keeps partial text. Retry replaces that partial answer. Tenant changes reset the visible transcript and retry state.
 - Saved history is an in-memory queue of ten completed exchanges per tenant. Restore is explicit and does not replay queries. Clear chat removes the current tenant’s transcript and queue. Answer timing measures client submission through stream completion.
 - Isolated Chrome checks on /onboarding at 1264, 500 and 390 pixels covered Stop, Retry, focus, simulated clipboard success and denial, timing, tenant isolation, restore, clear, search navigation, draft protection and prompt editing. No live endpoint or OS clipboard was used.

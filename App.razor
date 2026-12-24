@@ -1,4 +1,8 @@
-﻿<Router AppAssembly="@typeof(App).Assembly">
+﻿@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@implements IDisposable
+
+<Router AppAssembly="@typeof(App).Assembly">
     <Found Context="routeData">
         <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)"/>
         <FocusOnNavigate RouteData="@routeData" Selector="h1" />
@@ -10,3 +14,15 @@
         </LayoutView>
     </NotFound>
 </Router>
+
+@code {
+    protected override void OnInitialized() => Navigation.LocationChanged += UpdateMetadata;
+
+    protected override Task OnAfterRenderAsync(bool firstRender) =>
+        firstRender ? JS.InvokeVoidAsync("portfolioSearch.update").AsTask() : Task.CompletedTask;
+
+    private void UpdateMetadata(object? sender, LocationChangedEventArgs args) =>
+        _ = InvokeAsync(() => JS.InvokeVoidAsync("portfolioSearch.update").AsTask());
+
+    public void Dispose() => Navigation.LocationChanged -= UpdateMetadata;
+}

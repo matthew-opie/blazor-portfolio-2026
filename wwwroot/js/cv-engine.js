@@ -2239,9 +2239,9 @@ window.cvEngine = (() => {
                     image.onload = resolve;
                     image.onerror = () => {
                         image.onerror = () => reject(new Error("Sample unavailable. Try opening a local photo."));
-                        image.src = "/images/headshot-business-card.png";
+                        image.src = "/images/matthew-opie.png";
                     };
-                    image.src = "/images/portrait-587.webp";
+                    image.src = "/images/matthew-opie-400.webp";
                 });
             }
             try {

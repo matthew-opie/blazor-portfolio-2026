@@ -10,10 +10,12 @@
         throw Error(String(predicate));
     }
     try {
-        await wait(() => q("h1"));
+        await wait(() => q("main h1"));
         if (location.pathname === "/") {
             await wait(() => q(".portrait")?.naturalWidth > 0);
             const portrait = q(".portrait");
+            check(portrait.currentSrc.includes("matthew-opie-"), "current headshot");
+            check(q('script[type="application/ld+json"]') && q('link[rel="canonical"]').href === "https://www.mattopie.com/", "home identity");
             check(portrait.currentSrc.endsWith(".webp") && portrait.fetchPriority === "high", "responsive portrait");
             check(!window.cvEngine, "vision engine loaded on home");
             check(document.documentElement.scrollWidth <= innerWidth, "home overflow");
@@ -58,6 +60,8 @@
                 await wait(() => q(".nav-body.open"));
                 q('.nav-links a[href="portfolio"]').click();
                 await wait(() => q("#project-search") && !q(".nav-body.open"));
+                await wait(() => q('link[rel="canonical"]')?.href === "https://www.mattopie.com/portfolio");
+                check(!q('script[type="application/ld+json"]'), "stale profile after navigation");
             }
         } else if (location.pathname === "/portfolio") {
             const cards = () => document.querySelectorAll(".project-entry");

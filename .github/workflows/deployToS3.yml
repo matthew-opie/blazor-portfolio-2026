@@ -89,7 +89,7 @@ jobs:
           --acl public-read --content-type text/html --cache-control "$CACHE"
 
         for route in $ROUTES; do
-          aws s3 cp "$INDEX" "s3://www.mattopie.com/$route" \
+          aws s3 cp "wwwroot/$route/index.html" "s3://www.mattopie.com/$route" \
             --acl public-read --content-type text/html --cache-control "$CACHE"
           aws s3 cp "wwwroot/$route/index.html" "s3://www.mattopie.com/$route/index.html" \
             --acl public-read --content-type text/html --cache-control "$CACHE"
