@@ -21,7 +21,7 @@
                                InitialPage="_viewerPage"
                                OnClose="CloseDocumentViewer" />
 
-<div class="onboarding-dashboard">
+<div class="onboarding-dashboard @(_mobileDiagnostics ? "show-mobile-diagnostics" : "")">
     <header class="dashboard-header">
         <div class="dashboard-title-block">
             <p class="dashboard-eyebrow">Institutional Client Onboarding</p>
@@ -31,6 +31,12 @@
             </p>
         </div>
 
+        <button type="button" class="mobile-panel-toggle" aria-controls="onboarding-diagnostics"
+                aria-expanded="@(_mobileDiagnostics ? "true" : "false")"
+                @onclick="() => _mobileDiagnostics = !_mobileDiagnostics">
+            @(_mobileDiagnostics ? "Back to chat" : "Diagnostics")
+        </button>
+
         <div class="tenant-switcher">
             <div class="tenant-switcher-top">
                 <label class="tenant-label" for="tenant-select">
@@ -38,7 +44,7 @@
                 </label>
                 <button type="button"
                         class="tutorial-help-btn"
-                        title="Show onboarding guide"
+                        title="Show onboarding guide" aria-label="Show onboarding guide"
                         @onclick="OpenTutorial">
                     <i aria-hidden="true"><SiteIcon Name="help" /></i>
                     <span>Guide</span>
@@ -47,14 +53,14 @@
             <div class="tenant-switcher-row">
                 <button type="button"
                         class="view-documents-btn"
-                        title="Browse indexed policy PDFs"
+                        title="Browse indexed policy PDFs" aria-label="Browse indexed policy PDFs"
                         disabled="@(State.ActiveTenant is null || !State.IsConnected)"
                         @onclick='() => OpenDocumentViewer()'>
                     <i aria-hidden="true"><SiteIcon Name="document" /></i>
                     <span>Documents</span>
                 </button>
                 <select id="tenant-select"
-                        class="tenant-select"
+                        class="tenant-select" aria-label="Active tenant"
                         @bind="_selectedTenantId"
                         @bind:after="OnTenantSwitched"
                         disabled="@(!State.IsConnected || State.IsProcessing)">
@@ -114,7 +120,18 @@
     <div class="dashboard-grid">
         <section class="panel panel-chat">
             <div class="panel-header">
-                <span class="panel-title"><i aria-hidden="true"><SiteIcon Name="chat" /></i> RAG Query Interface</span>
+                <span class="panel-title"><i aria-hidden="true"><SiteIcon Name="chat" /></i> <span class="desktop-chat-title">RAG Query Interface</span><span class="mobile-chat-title">Chat</span></span>
+                <div class="mobile-chat-tools">
+                    @if (State.SavedAnswerCount > 0 || State.CanRetry)
+                    {
+                        <button type="button" class="chat-action" aria-controls="onboarding-history"
+                                aria-expanded="@(_mobileHistory ? "true" : "false")"
+                                @onclick="() => { _mobileHistory = !_mobileHistory; _mobileExamples = false; }">History</button>
+                    }
+                    <button type="button" class="chat-action" aria-controls="onboarding-examples"
+                            aria-expanded="@(_mobileExamples ? "true" : "false")"
+                            @onclick="() => { _mobileExamples = !_mobileExamples; _mobileHistory = false; }">Examples</button>
+                </div>
                 <ObTooltip Text="Retrieval combines BM25 keyword search with Qdrant dense vectors, fused via reciprocal rank fusion before GPT synthesis.">
                     <span class="panel-badge">Hybrid BM25 + Dense</span>
                 </ObTooltip>
@@ -122,7 +139,7 @@
 
             @if (State.SavedAnswerCount > 0 || State.CanRetry)
             {
-                <div class="chat-history">
+                <div id="onboarding-history" class="chat-history @(_mobileHistory ? "mobile-expanded" : "")">
                     @if (State.Messages.Count == 1)
                     {
                         <button type="button" class="chat-action restore-history" @onclick="RestoreChat">
@@ -268,7 +285,7 @@
                 }
             </div>
 
-            <div class="sample-queries">
+            <div id="onboarding-examples" class="sample-queries @(_mobileExamples ? "mobile-expanded" : "")">
                 <span class="sample-label">Demo queries</span>
                 <div class="sample-chips">
                     @foreach (var sample in State.SuggestedQueries)
@@ -285,7 +302,7 @@
 
             <form class="chat-input-row" @onsubmit="SubmitQuery" @onsubmit:preventDefault="true">
                 <input class="chat-input" @ref="_input" aria-label="Ask a compliance question"
-                       placeholder="Ask about IPS limits, restrictions, or policy…"
+                       placeholder="@(State.Messages.Count > 1 ? "Ask a follow-up…" : "Ask a question…")"
                        @bind="_queryText"
                        @bind:event="oninput"
                        disabled="@(!State.IsConnected || State.IsProcessing)" />
@@ -311,7 +328,7 @@
             </form>
         </section>
 
-        <div class="dashboard-right">
+        <div id="onboarding-diagnostics" class="dashboard-right">
             <section class="panel panel-mcp">
                 <div class="panel-header">
                     <span class="panel-title"><i aria-hidden="true"><SiteIcon Name="terminal" /></i> MCP Tool Execution Log</span>
@@ -425,6 +442,10 @@
 @code {
     private ElementReference _input;
     private ElementReference _stop;
+    private bool _revealLatestQuestion;
+    private bool _mobileDiagnostics;
+    private bool _mobileHistory;
+    private bool _mobileExamples;
     private bool _focusAction;
     private TenantId? _documentsTenant;
     private string _queryText = string.Empty;
@@ -638,6 +659,11 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_revealLatestQuestion)
+        {
+            _revealLatestQuestion = false;
+            await JS.InvokeVoidAsync("onboardingChat.revealLatestQuestion", _transcriptRef);
+        }
         if (_scrollToMatch)
         {
             _scrollToMatch = false;
@@ -664,6 +690,9 @@
         if (State.IsProcessing) return;
         var query = _queryText.Trim();
         _queryText = string.Empty;
+        _mobileHistory = false;
+        _mobileExamples = false;
+        _revealLatestQuestion = true;
         _focusAction = true;
         if (query.Length == 0 && State.CanRetry)
             await State.RetryAsync();
