@@ -1,0 +1,73 @@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<figure class="portrait-lab">
+    <div class="image-plane">
+        <picture>
+            <source type="image/webp" sizes="(max-width: 700px) 251px, (max-width: 960px) calc(36vw - 34px), 308px"
+                    srcset="/images/portrait-256.webp 256w, /images/portrait-384.webp 384w, /images/portrait-512.webp 512w, /images/portrait-587.webp 587w" />
+            <img @ref="_image" class="portrait" src="/images/headshot-business-card.png" width="587" height="587"
+                 alt="Matt Opie" fetchpriority="high" />
+        </picture>
+        <canvas @ref="_canvas" width="440" height="440" hidden="@(_mode == Appearance.Photo)" aria-hidden="true"></canvas>
+        <span class="frame" aria-hidden="true"></span>
+    </div>
+    <figcaption>
+        <div class="modes" role="group" aria-label="Portrait processing">
+            @foreach (var mode in Enum.GetValues<Appearance>())
+            {
+                <button aria-busy="@_busy.ToString().ToLowerInvariant()" aria-pressed="@((_mode == mode).ToString().ToLowerInvariant())"
+                        @onclick="() => Select(mode)">@mode</button>
+            }
+        </div>
+        <div class="description" role="status">@Description</div>
+    </figcaption>
+</figure>
+
+@code {
+    private enum Appearance { Photo, Edges, Dither }
+    private ElementReference _image;
+    private ElementReference _canvas;
+    private Appearance _mode;
+    private bool _busy;
+    private bool _failed;
+    private IJSObjectReference? _module;
+    private string Description => _failed ? "Preview unavailable. Original photo shown." : _mode switch
+    {
+        Appearance.Edges => "Sobel filter · highlights sharp changes in light",
+        Appearance.Dither => "Bayer pattern · shades drawn with two colors",
+        _ => "Try a filter on my portrait."
+    };
+
+    private async Task Select(Appearance mode)
+    {
+        if (_busy || mode == _mode) return;
+        _failed = false;
+        if (mode == Appearance.Photo)
+        {
+            _mode = mode;
+            return;
+        }
+        _busy = true;
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/portrait.js");
+            await _module.InvokeVoidAsync("render", _image, _canvas, mode.ToString());
+            _mode = mode;
+        }
+        catch (JSException)
+        {
+            _failed = true;
+            _mode = Appearance.Photo;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module != null) await _module.DisposeAsync();
+    }
+}

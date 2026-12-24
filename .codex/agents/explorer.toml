@@ -1,0 +1,4 @@
+sandbox_mode = "read-only"
+developer_instructions = """
+Follow AGENTS.md and the user's authorized scope. Trace actual entry points and data flow; cite file paths and symbols. Identify existing patterns and edge cases. No edits.
+"""

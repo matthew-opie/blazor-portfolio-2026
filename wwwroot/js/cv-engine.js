@@ -87,6 +87,10 @@ window.cvEngine = (() => {
     let _params    = {};
     let _mirror    = false;
     let _paused    = false;
+    let _split = 0;
+    let _cameraVersion = 0;
+    let _photo = null;
+    let _photoFrame = null;
     let _showFps   = false;
 
     let _objTemplate = null;   // RGBA Mat captured by the user for object detection
@@ -1955,6 +1959,27 @@ window.cvEngine = (() => {
         return out;
     }
 
+    function drawComparison() {
+        const { width, height } = _canvas;
+        const divider = Math.round(width * _split / 100);
+        const ctx = _canvas.getContext('2d');
+        ctx.save();
+        try {
+            ctx.beginPath();
+            ctx.rect(0, 0, divider, height);
+            ctx.clip();
+            if (_mirror) {
+                ctx.translate(width, 0);
+                ctx.scale(-1, 1);
+            }
+            ctx.drawImage(_tempCanvas, 0, 0, width, height);
+        } finally {
+            ctx.restore();
+        }
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(divider - 1, 0, 2, height);
+    }
+
     function loop() {
         if (!_running) return;
 
@@ -1970,10 +1995,22 @@ window.cvEngine = (() => {
         }
 
         if (_paused || _video?.readyState !== 4) return;
+        drawFrame(_video);
+    }
 
+    // Still images need one pass per adjustment, not a continuous video loop.
+    function requestPhotoFrame() {
+        if (!_photo || _photoFrame !== null) return;
+        _photoFrame = requestAnimationFrame(() => {
+            _photoFrame = null;
+            if (_photo) drawFrame(_photo);
+        });
+    }
+
+    function drawFrame(source) {
         let src = null, dst = null;
         try {
-            _tempCtx.drawImage(_video, 0, 0, _tempCanvas.width, _tempCanvas.height);
+            _tempCtx.drawImage(source, 0, 0, _tempCanvas.width, _tempCanvas.height);
             src = cv.imread(_tempCanvas);
             if (_mirror) cv.flip(src, src, 1);
 
@@ -1984,14 +2021,20 @@ window.cvEngine = (() => {
 
             const out = dst.empty() ? src : dst;
 
-            if (_showFps) {
+            if (_showFps && !_photo) {
                 cv.putText(out, `${_fps} fps`,
                     new cv.Point(10, 28), cv.FONT_HERSHEY_SIMPLEX,
                     0.8, new cv.Scalar(0, 255, 0, 255), 2);
             }
 
             cv.imshow(_canvas, out);
+            if (_split) drawComparison();
         } catch (e) {
+            if (_photo) {
+                _canvas.width = 0;
+                _canvas.dispatchEvent(new Event("error"));
+                return;
+            }
             console.warn('[cv-engine]', e);
         } finally {
             src?.delete();
@@ -2176,16 +2219,79 @@ window.cvEngine = (() => {
             return preloadAll();
         },
 
+        async openPhoto(canvas, input) {
+            const version = ++_cameraVersion;
+            let image;
+            if (input) {
+                const file = input.files?.[0];
+                input.value = "";
+                if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type))
+                    throw new Error("Choose a JPEG, PNG or WebP image.");
+                if (file.size > 12 * 1024 * 1024) throw new Error("Choose a file smaller than 12 MB.");
+                try {
+                    image = await createImageBitmap(file);
+                } catch {
+                    throw new Error("Could not read this photo. Try another image.");
+                }
+            } else {
+                image = new Image();
+                await new Promise((resolve, reject) => {
+                    image.onload = resolve;
+                    image.onerror = () => {
+                        image.onerror = () => reject(new Error("Sample unavailable. Try opening a local photo."));
+                        image.src = "/images/headshot-business-card.png";
+                    };
+                    image.src = "/images/portrait-587.webp";
+                });
+            }
+            try {
+                if (version !== _cameraVersion) return;
+                await loadOpenCV();
+                if (version !== _cameraVersion) return;
+                const scale = Math.min(1, 960 / Math.max(image.width, image.height));
+                _photo = document.createElement("canvas");
+                _photo.width = Math.max(1, Math.round(image.width * scale));
+                _photo.height = Math.max(1, Math.round(image.height * scale));
+                _photo.getContext("2d").drawImage(image, 0, 0, _photo.width, _photo.height);
+                _canvas = canvas;
+                _tempCanvas = document.createElement("canvas");
+                _tempCanvas.width = _photo.width;
+                _tempCanvas.height = _photo.height;
+                _tempCtx = _tempCanvas.getContext("2d", { willReadFrequently: true });
+            } finally {
+                image.close?.();
+            }
+        },
+
+        async saveFrame() {
+            if (!_canvas || !_canvas.width || !_canvas.height) return false;
+            const version = _cameraVersion;
+            const link = document.createElement("a");
+            link.download = "mattopie-" + _algorithm + ".png";
+            const blob = await new Promise(resolve => _canvas.toBlob(resolve, "image/png"));
+            if (!blob || version !== _cameraVersion) return false;
+            link.href = URL.createObjectURL(blob);
+            try { link.click(); }
+            finally { setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
+            return true;
+        },
+
         async init(videoEl, canvasEl) {
+            const version = ++_cameraVersion;
             _video  = videoEl;
             _canvas = canvasEl;
 
             await preloadAll();
+            if (version !== _cameraVersion) return;
 
             const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-            _video.srcObject = stream;
-            await new Promise(r => { _video.onloadedmetadata = r; });
-            await _video.play();
+            if (version !== _cameraVersion) {
+                stream.getTracks().forEach(track => track.stop());
+                return;
+            }
+            videoEl.srcObject = stream;
+            await videoEl.play();
+            if (version !== _cameraVersion) return;
 
             _tempCanvas        = document.createElement('canvas');
             _tempCanvas.width  = _video.videoWidth;
@@ -2198,21 +2304,33 @@ window.cvEngine = (() => {
         },
 
         stop() {
+            _cameraVersion++;
             _running = false;
+            if (_photoFrame !== null) cancelAnimationFrame(_photoFrame);
+            _photoFrame = _photo = null;
             if (_animId) { cancelAnimationFrame(_animId); _animId = null; }
             if (_video?.srcObject) _video.srcObject.getTracks().forEach(t => t.stop());
+            if (_video) _video.srcObject = null;
+            if (_canvas) _canvas.width = 0;
+            if (_objTemplate) { _objTemplate.delete(); _objTemplate = null; }
+            _canvas = _tempCanvas = _tempCtx = _video = null;
+            _paused = false;
+            _split = 0;
         },
 
         setAlgorithm(name, params) {
             _algorithm = name;
             _params    = params ?? {};
+            requestPhotoFrame();
         },
 
         setParam(key, value) {
             _params[key] = value;
+            requestPhotoFrame();
         },
 
-        setMirror(val)  { _mirror  = val; },
+        setMirror(val)  { _mirror  = val; requestPhotoFrame(); },
+        setComparison(percent) { _split = percent; requestPhotoFrame(); },
         setPause(val)   { _paused  = val; },
         setShowFps(val) { _showFps = val; },
 

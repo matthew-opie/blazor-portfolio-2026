@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using blazor_portfolio_2026.Models.Onboarding;
 using Microsoft.JSInterop;
@@ -23,6 +24,7 @@ public sealed class OnboardingStateService(OnboardingApiClient apiClient, Onboar
     private CancellationTokenSource? _pipelineCts;
     private DotNetObjectReference<OnboardingStreamHandler>? _streamHandlerRef;
     private bool _initialized;
+    private int _tenantVersion;
     private readonly object _streamGate = new();
     private string _streamedText = string.Empty;
     private IReadOnlyList<RetrievedChunk>? _streamedContexts;
@@ -41,6 +43,14 @@ public sealed class OnboardingStateService(OnboardingApiClient apiClient, Onboar
     public IReadOnlyList<McpToolLogEntry> ToolLogs { get; private set; } = [];
 
     public TelemetrySnapshot Telemetry { get; private set; } = IdleTelemetry;
+
+    private const int HistoryLimit = 10;
+    private readonly Dictionary<TenantId, Queue<(ChatMessage Question, ChatMessage Answer)>> _history = [];
+
+    public int SavedAnswerCount => ActiveTenant is { } tenant
+        ? _history.GetValueOrDefault(tenant.Id)?.Count ?? 0 : 0;
+
+    public bool CanRetry { get; private set; }
 
     public bool IsProcessing { get; private set; }
 
@@ -118,17 +128,19 @@ public sealed class OnboardingStateService(OnboardingApiClient apiClient, Onboar
 
         CancelPipeline();
 
+        CanRetry = false;
+        _tenantVersion++;
         ActiveTenant = tenant;
         Messages =
         [
             new ChatMessage(
                 ChatRole.System,
-                $"Partition {tenant.PartitionKey} loaded · collection `{tenant.VectorCollection}` · hybrid RAG pipeline ready.")
+                $"Ask a question about policies for {tenant.DisplayId}, or try a sample below.")
         ];
         ToolLogs = [];
         Telemetry = IdleTelemetry;
         IsProcessing = false;
-        StatusMessage = $"Tenant context reset · {tenant.DisplayId} · partition {tenant.PartitionKey} · live API";
+        StatusMessage = $"Active tenant: {tenant.DisplayId}";
         IngestStatus = UnknownIngestStatus;
         EvalStatus = UnknownEvalStatus;
 
@@ -144,15 +156,19 @@ public sealed class OnboardingStateService(OnboardingApiClient apiClient, Onboar
             return;
         }
 
+        var version = _tenantVersion;
+        EvalStatusSnapshot result;
         try
         {
-            EvalStatus = await apiClient.GetEvalStatusAsync(ActiveTenant.Id, cancellationToken);
+            result = await apiClient.GetEvalStatusAsync(ActiveTenant.Id, cancellationToken);
         }
         catch
         {
-            EvalStatus = UnknownEvalStatus;
+            result = UnknownEvalStatus;
         }
 
+        if (version != _tenantVersion || cancellationToken.IsCancellationRequested) return;
+        EvalStatus = result;
         Notify();
     }
 
@@ -173,15 +189,19 @@ public sealed class OnboardingStateService(OnboardingApiClient apiClient, Onboar
             return;
         }
 
+        var version = _tenantVersion;
+        IngestStatusSnapshot result;
         try
         {
-            IngestStatus = await apiClient.GetIngestStatusAsync(ActiveTenant.Id, cancellationToken);
+            result = await apiClient.GetIngestStatusAsync(ActiveTenant.Id, cancellationToken);
         }
         catch
         {
-            IngestStatus = UnknownIngestStatus;
+            result = UnknownIngestStatus;
         }
 
+        if (version != _tenantVersion || cancellationToken.IsCancellationRequested) return;
+        IngestStatus = result;
         Notify();
     }
 
@@ -195,7 +215,61 @@ public sealed class OnboardingStateService(OnboardingApiClient apiClient, Onboar
         _ => "Not indexed"
     };
 
-    public async Task SubmitQueryAsync(string query)
+    public void RestoreHistory()
+    {
+        if (IsProcessing || ActiveTenant is null || Messages.Count != 1 ||
+            !_history.TryGetValue(ActiveTenant.Id, out var history)) return;
+
+        Messages = Messages.Concat(history.SelectMany(pair => new[] { pair.Question, pair.Answer })).ToList();
+        StatusMessage = "Restored this tenant’s answers from this tab.";
+        Notify();
+    }
+
+    public void ClearChat()
+    {
+        if (IsProcessing || ActiveTenant is null) return;
+        _history.Remove(ActiveTenant.Id);
+        Messages = Messages.Take(1).ToList();
+        CanRetry = false;
+        ToolLogs = [];
+        Telemetry = IdleTelemetry;
+        _streamedText = string.Empty;
+        _streamedContexts = null;
+        _streamToolLogs.Clear();
+        StatusMessage = "Chat and saved answers cleared for this tenant.";
+        Notify();
+    }
+
+    public void StopQuery()
+    {
+        if (!IsProcessing) return;
+        CancelPipeline();
+        MarkInterrupted("Answer stopped.");
+        IsProcessing = false;
+        Notify();
+    }
+
+    private void MarkInterrupted(string status)
+    {
+        StatusMessage = status;
+        CanRetry = true;
+        if (Messages.LastOrDefault() is { IsStreaming: true } partial)
+        {
+            Messages = Messages.SkipLast(1).Append(partial with
+            {
+                Content = partial.Content.Length == 0 ? "No answer received." : partial.Content,
+                IsStreaming = false
+            }).ToList();
+        }
+    }
+
+    public Task RetryAsync() => CanRetry && !IsProcessing
+        ? RunQueryAsync(Messages.Last(m => m.Role == ChatRole.User).Content, true)
+        : Task.CompletedTask;
+
+    public Task SubmitQueryAsync(string query) => RunQueryAsync(query, false);
+
+    private async Task RunQueryAsync(string query, bool retry)
     {
         if (!IsConnected || ActiveTenant is null)
         {
@@ -221,6 +295,7 @@ public sealed class OnboardingStateService(OnboardingApiClient apiClient, Onboar
         _pipelineCts = new CancellationTokenSource();
         var token = _pipelineCts.Token;
 
+        CanRetry = false;
         IsProcessing = true;
         StatusMessage = "Retrieving context and invoking MCP tools…";
         ToolLogs = [];
@@ -229,12 +304,17 @@ public sealed class OnboardingStateService(OnboardingApiClient apiClient, Onboar
         _streamedContexts = null;
         _streamToolLogs.Clear();
 
-        var userMessage = new ChatMessage(ChatRole.User, trimmed);
-        Messages = Messages.Concat([userMessage]).ToList();
-        Notify();
+        Messages = retry
+            ? Messages.SkipLast(1).ToList()
+            : Messages.Append(new ChatMessage(ChatRole.User, trimmed)).ToList();
 
-        var completionSource = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        // JS awaits each callback before returning from streamQuery.
+        var completed = false;
+        string? streamError = null;
+        bool AcceptEvent() => !token.IsCancellationRequested && !completed && streamError is null;
         var responseBuilder = new StringBuilder();
+        var started = Stopwatch.GetTimestamp();
+        var tenantId = ActiveTenant.Id;
 
         try
         {
@@ -244,6 +324,7 @@ public sealed class OnboardingStateService(OnboardingApiClient apiClient, Onboar
             _streamHandlerRef = DotNetObjectReference.Create(new OnboardingStreamHandler(
                 toolLog =>
                 {
+                    if (!AcceptEvent()) return;
                     lock (_streamGate)
                     {
                         _streamToolLogs.Add(toolLog);
@@ -255,6 +336,7 @@ public sealed class OnboardingStateService(OnboardingApiClient apiClient, Onboar
                 },
                 chunk =>
                 {
+                    if (!AcceptEvent()) return;
                     lock (_streamGate)
                     {
                         responseBuilder.Append(chunk);
@@ -270,6 +352,7 @@ public sealed class OnboardingStateService(OnboardingApiClient apiClient, Onboar
                 },
                 contexts =>
                 {
+                    if (!AcceptEvent()) return;
                     lock (_streamGate)
                     {
                         _streamedContexts = contexts;
@@ -277,11 +360,12 @@ public sealed class OnboardingStateService(OnboardingApiClient apiClient, Onboar
                 },
                 telemetry =>
                 {
+                    if (!AcceptEvent()) return;
                     Telemetry = telemetry;
                     Notify();
                 },
-                () => completionSource.TrySetResult(),
-                error => completionSource.TrySetException(new InvalidOperationException(error))));
+                () => completed = true,
+                error => streamError = error));
 
             await streamClient.StreamQueryAsync(
                 OnboardingApiClient.ToBackendTenantId(ActiveTenant.Id),
@@ -289,36 +373,43 @@ public sealed class OnboardingStateService(OnboardingApiClient apiClient, Onboar
                 _streamHandlerRef,
                 token);
 
-            await completionSource.Task.WaitAsync(token);
             token.ThrowIfCancellationRequested();
+            if (streamError is not null) throw new InvalidOperationException(streamError);
+            if (!completed) throw new InvalidOperationException("Stream ended early. Please retry.");
 
-            Messages = Messages
-                .Take(Messages.Count - 1)
-                .Concat([
-                    new ChatMessage(
-                        ChatRole.Assistant,
-                        responseBuilder.ToString(),
-                        Contexts: _streamedContexts)
-                ])
-                .ToList();
+            var answer = new ChatMessage(ChatRole.Assistant, responseBuilder.ToString(),
+                Contexts: _streamedContexts, ResponseTime: Stopwatch.GetElapsedTime(started));
+            Messages = Messages.SkipLast(1).Append(answer).ToList();
+
+            if (!_history.TryGetValue(tenantId, out var history))
+            {
+                history = new();
+                _history.Add(tenantId, history);
+            }
+            history.Enqueue((Messages[^2], answer));
+            if (history.Count > HistoryLimit) history.Dequeue();
 
             StatusMessage =
                 $"Completed · {Telemetry.RetrievedChunks} chunk(s) retrieved · {FormatLeakSummary(Telemetry)}";
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = "Pipeline cancelled.";
+            if (!token.IsCancellationRequested) MarkInterrupted("Pipeline cancelled.");
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Pipeline error: {ex.Message}";
+            if (!token.IsCancellationRequested) MarkInterrupted($"Pipeline error: {ex.Message}");
         }
         finally
         {
-            _streamHandlerRef?.Dispose();
-            _streamHandlerRef = null;
-            IsProcessing = false;
-            Notify();
+            // A tenant switch may already have started a different query.
+            if (!token.IsCancellationRequested)
+            {
+                _streamHandlerRef?.Dispose();
+                _streamHandlerRef = null;
+                IsProcessing = false;
+                Notify();
+            }
         }
     }
 

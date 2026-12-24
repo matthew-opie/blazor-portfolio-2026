@@ -1,0 +1,44 @@
+#:schema https://developers.openai.com/codex/config-schema.json
+# Project roles only. Inherit user model, approval and MCP settings.
+[features]
+multi_agent = true
+
+[agents]
+max_threads = 6
+max_depth = 1
+
+[agents.planner]
+description = "Scope and acceptance criteria"
+config_file = "agents/planner.toml"
+
+[agents.explorer]
+description = "Read-only codebase explorer"
+config_file = "agents/explorer.toml"
+
+[agents.architect]
+description = "Blazor architecture reviewer"
+config_file = "agents/architect.toml"
+
+[agents.csharp_reviewer]
+description = "C# and Razor reviewer"
+config_file = "agents/csharp-reviewer.toml"
+
+[agents.security_reviewer]
+description = "Security and privacy reviewer"
+config_file = "agents/security-reviewer.toml"
+
+[agents.tdd_guide]
+description = "Test strategy and implementation"
+config_file = "agents/tdd-guide.toml"
+
+[agents.e2e_runner]
+description = "Local UI and accessibility tester"
+config_file = "agents/e2e-runner.toml"
+
+[agents.rag_reviewer]
+description = "AI onboarding and streaming reviewer"
+config_file = "agents/rag-reviewer.toml"
+
+[agents.docs_researcher]
+description = "Primary documentation researcher"
+config_file = "agents/docs-researcher.toml"

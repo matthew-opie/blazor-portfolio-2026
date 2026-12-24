@@ -19,7 +19,7 @@
                     }
                 </div>
                 <button type="button" class="tutorial-close" @onclick="RequestClose" aria-label="Close tutorial">
-                    <i class="fa-solid fa-xmark"></i>
+                    <i aria-hidden="true"><SiteIcon Name="close" /></i>
                 </button>
             </header>
 
@@ -38,19 +38,19 @@
                             <ul class="tutorial-list">
                                 <li>
                                     <ObTooltip Text="AWS Lambda Function URL · DynamoDB · Qdrant · OpenAI — same stack as the production onboarding API repos linked from Portfolio.">
-                                        <i class="fa-solid fa-bolt"></i>
+                                        <i aria-hidden="true"><SiteIcon Name="bolt" /></i>
                                         <span><strong>Real backend</strong> — queries hit production .NET 10 AWS Lambdas, not mock data.</span>
                                     </ObTooltip>
                                 </li>
                                 <li>
                                     <ObTooltip Text="BM25 finds exact keywords (e.g. ticker symbols); dense vectors catch paraphrased questions. Reciprocal rank fusion merges both ranked lists.">
-                                        <i class="fa-solid fa-layer-group"></i>
+                                        <i aria-hidden="true"><SiteIcon Name="layers" /></i>
                                         <span><strong>Hybrid RAG</strong> — BM25 keyword search fused with Qdrant dense vectors over indexed PDFs.</span>
                                     </ObTooltip>
                                 </li>
                                 <li>
                                     <ObTooltip Text="Each tenant has a unique DynamoDB partition key and Qdrant collection. Switching tenants clears chat, tools, and telemetry to demonstrate zero cross-tenant leakage.">
-                                        <i class="fa-solid fa-shield-halved"></i>
+                                        <i aria-hidden="true"><SiteIcon Name="shield" /></i>
                                         <span><strong>Tenant isolation</strong> — ten separate clients; switching tenants resets chat and proves partition boundaries.</span>
                                     </ObTooltip>
                                 </li>
@@ -66,7 +66,7 @@
                                 <ObTooltip Block="true" Position="ObTooltip.TooltipPosition.Bottom"
                                            Text="Type a question or pick a demo chip. Answers stream token-by-token over SSE with expandable PDF citations underneath.">
                                     <article class="tutorial-panel-card">
-                                        <span class="tutorial-panel-icon"><i class="fa-solid fa-comments"></i></span>
+                                        <span class="tutorial-panel-icon"><i aria-hidden="true"><SiteIcon Name="chat" /></i></span>
                                         <h3>RAG Query Interface</h3>
                                         <p>Ask natural-language questions about IPS limits, KYC details, or restricted tickers. Answers stream live with expandable source citations.</p>
                                     </article>
@@ -74,7 +74,7 @@
                                 <ObTooltip Block="true" Position="ObTooltip.TooltipPosition.Bottom"
                                            Text="Model Context Protocol (MCP) tools run before GPT synthesis — e.g. check_ticker_restriction — with timestamps, args, and raw JSON output.">
                                     <article class="tutorial-panel-card">
-                                        <span class="tutorial-panel-icon"><i class="fa-solid fa-terminal"></i></span>
+                                        <span class="tutorial-panel-icon"><i aria-hidden="true"><SiteIcon Name="terminal" /></i></span>
                                         <h3>MCP Tool Execution Log</h3>
                                         <p>Before synthesis, the agent invokes compliance tools over the Model Context Protocol — ticker checks, limit lookups — with full request/response traces.</p>
                                     </article>
@@ -82,7 +82,7 @@
                                 <ObTooltip Block="true" Position="ObTooltip.TooltipPosition.Bottom"
                                            Text="Every query records stage-level latency. RAGAS faithfulness is a cached offline benchmark, not computed live on each request.">
                                     <article class="tutorial-panel-card">
-                                        <span class="tutorial-panel-icon"><i class="fa-solid fa-chart-line"></i></span>
+                                        <span class="tutorial-panel-icon"><i aria-hidden="true"><SiteIcon Name="chart" /></i></span>
                                         <h3>Benchmarking &amp; Telemetry</h3>
                                         <p>Per-query latency breakdown (embedding, Qdrant, DynamoDB, rerank) plus cached RAGAS faithfulness scores and cross-partition isolation checks.</p>
                                     </article>
@@ -185,7 +185,7 @@
                                                             class="tutorial-doc-query"
                                                             disabled="@(!CanRunQuery)"
                                                             @onclick="() => RunDocumentQuery(doc.SampleQuery)">
-                                                        <i class="fa-solid fa-magnifying-glass"></i>
+                                                        <i aria-hidden="true"><SiteIcon Name="search" /></i>
                                                         Try: @doc.SampleQuery
                                                     </button>
                                                 </article>

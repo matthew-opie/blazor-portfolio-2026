@@ -4,36 +4,49 @@
 
 <PageTitle>mattopie.com — Markdown Previewer</PageTitle>
 
-<div id="markdown-previewer">
+<div id="markdown-previewer" class="mode-@_view">
+    <h1 class="mp-title">Markdown editor</h1>
+    <div class="mp-actions">
+        <div class="mp-views" role="group" aria-label="Workspace layout">
+            @foreach (var view in Enum.GetValues<Workspace>())
+            {
+                <button class="mp-view-@view.ToString().ToLowerInvariant()" aria-pressed="@((_view == view).ToString().ToLowerInvariant())"
+                        @onclick="() => _view = view">@view</button>
+            }
+        </div>
+        <div class="mp-toolbar-right">
+            <span class="mp-count">@_wordCount words &middot; @_charCount chars</span>
+            <button class="mp-copy-btn" @onclick="CopyHtml" disabled="@(_markdown.Length == 0)">Copy HTML</button>
+            <button class="mp-copy-btn mp-download" @onclick="Download" disabled="@(_markdown.Length == 0)">Download .md</button>
+        </div>
+    </div>
+    <div class="mp-feedback" role="status">@_feedback</div>
 
-    <div class="mp-toolbar">
-        <button class="mp-tool-btn" @onclick='() => Insert("**","**")' title="Bold"><i class="fa-solid fa-bold"></i></button>
-        <button class="mp-tool-btn" @onclick='() => Insert("*","*")'   title="Italic"><i class="fa-solid fa-italic"></i></button>
-        <button class="mp-tool-btn" @onclick='() => Insert("`","`")'   title="Inline code"><i class="fa-solid fa-code"></i></button>
+    <div class="mp-toolbar" role="group" aria-label="Formatting">
+        @if (_view == Workspace.Split)
+        {
+            <label class="mp-sync"><input type="checkbox" @bind="_sync" /> Sync scroll</label>
+        }
+        <button class="mp-tool-btn" @onclick='() => Insert("**","**")' aria-label="Bold" data-format="b" aria-keyshortcuts="Control+B Meta+B" title="Bold (Ctrl or Cmd + B)"><strong>B</strong></button>
+        <button class="mp-tool-btn" @onclick='() => Insert("*","*")'   aria-label="Italic" data-format="i" aria-keyshortcuts="Control+I Meta+I" title="Italic (Ctrl or Cmd + I)"><em>I</em></button>
+        <button class="mp-tool-btn" @onclick='() => Insert("`","`")'   title="Inline code" aria-label="Inline code">&lt;/&gt;</button>
         <div class="mp-tool-sep"></div>
         <button class="mp-tool-btn" @onclick='() => Insert("# ")'      title="Heading 1">H1</button>
         <button class="mp-tool-btn" @onclick='() => Insert("## ")'     title="Heading 2">H2</button>
         <button class="mp-tool-btn" @onclick='() => Insert("### ")'    title="Heading 3">H3</button>
         <div class="mp-tool-sep"></div>
-        <button class="mp-tool-btn" @onclick='() => Insert("- ")'      title="Unordered list"><i class="fa-solid fa-list-ul"></i></button>
-        <button class="mp-tool-btn" @onclick='() => Insert("1. ")'     title="Ordered list"><i class="fa-solid fa-list-ol"></i></button>
-        <button class="mp-tool-btn" @onclick='() => Insert("[","](url)")' title="Link"><i class="fa-solid fa-link"></i></button>
-        <button class="mp-tool-btn" @onclick='() => Insert("\n```\n","\n```\n")' title="Code block"><i class="fa-solid fa-file-code"></i></button>
-        <button class="mp-tool-btn" @onclick='() => Insert("> ")'      title="Blockquote"><i class="fa-solid fa-quote-left"></i></button>
-        <div class="mp-toolbar-right">
-            <span class="mp-count">@_wordCount words &middot; @_charCount chars</span>
-            <button class="mp-copy-btn" @onclick="CopyHtml">
-                <i class="fa-solid @(_copied ? "fa-check" : "fa-copy")"></i>
-                @(_copied ? "Copied!" : "Copy HTML")
-            </button>
-        </div>
+        <button class="mp-tool-btn" @onclick='() => Insert("- ")'      title="Unordered list">• List</button>
+        <button class="mp-tool-btn" @onclick='() => Insert("1. ")'     title="Ordered list">1. List</button>
+        <button class="mp-tool-btn" @onclick='() => Insert("[","](url)")' title="Link">Link</button>
+        <button class="mp-tool-btn" @onclick='() => Insert("\n```\n","\n```\n")' title="Code block">Code block</button>
+        <button class="mp-tool-btn" @onclick='() => Insert("> ")'      title="Blockquote">Quote</button>
     </div>
 
-    <div class="mp-body">
+    <div class="mp-body" data-sync="@((_sync && _view == Workspace.Split).ToString().ToLowerInvariant())">
         <div class="mp-pane">
-            <div class="mp-pane-label"><i class="fa-brands fa-markdown"></i> Markdown</div>
+            <div class="mp-pane-label"><i aria-hidden="true"><SiteIcon Name="markdown" /></i> Markdown</div>
             <textarea @ref="_editorRef"
-                      class="mp-editor"
+                      class="mp-editor" aria-label="Markdown source"
                       spellcheck="false"
                       autocorrect="off"
                       autocapitalize="off"
@@ -44,8 +57,8 @@
         <div class="mp-gutter"></div>
 
         <div class="mp-pane">
-            <div class="mp-pane-label"><i class="fa-solid fa-eye"></i> Preview</div>
-            <div class="mp-preview">
+            <div class="mp-pane-label"><i aria-hidden="true"><SiteIcon Name="preview" /></i> Preview</div>
+            <div class="mp-preview" role="region" aria-label="Rendered preview" tabindex="0">
                 @((MarkupString)_renderedHtml)
             </div>
         </div>
@@ -60,7 +73,7 @@
 
     private static readonly string DefaultMarkdown =
         "# Markdown Previewer\n\n" +
-        "Type on the left, preview on the right.\n\n" +
+        "Edit Markdown and see the preview update as you type.\n\n" +
         "## Text Formatting\n\n" +
         "Write **bold**, *italic*, or `inline code` with ease.\n\n" +
         "## Code Blocks\n\n" +
@@ -89,8 +102,10 @@
     private ElementReference _editorRef;
     private string _markdown       = DefaultMarkdown;
     private string _renderedHtml   = "";
-    private bool   _copied         = false;
-    private bool   _firstRender    = true;
+    private enum Workspace { Write, Split, Preview }
+    private Workspace _view = Workspace.Split;
+    private string? _feedback;
+    private bool _sync;
 
     private int _wordCount => string.IsNullOrWhiteSpace(_markdown) ? 0
         : _markdown.Split(new[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries).Length;
@@ -103,7 +118,6 @@
         if (firstRender)
         {
             await JS.InvokeVoidAsync("markdownEditor.init", _editorRef, DefaultMarkdown);
-            _firstRender = false;
         }
     }
 
@@ -119,20 +133,35 @@
         Render();
     }
 
-    private void Render() =>
+    private void Render()
+    {
+        _feedback = null;
         _renderedHtml = Markdown.ToHtml(_markdown, Pipeline);
+    }
+
+    private async Task Download()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("markdownEditor.download", _markdown);
+            _feedback = "Markdown download requested.";
+        }
+        catch (JSException)
+        {
+            _feedback = "Download unavailable. Select and save the Markdown source manually.";
+        }
+    }
 
     private async Task CopyHtml()
     {
         try
         {
             await JS.InvokeVoidAsync("navigator.clipboard.writeText", _renderedHtml);
-            _copied = true;
-            StateHasChanged();
-            await Task.Delay(1800);
-            _copied = false;
-            StateHasChanged();
+            _feedback = "HTML copied.";
         }
-        catch { }
+        catch (JSException)
+        {
+            _feedback = "Clipboard access unavailable. Check browser permissions.";
+        }
     }
 }

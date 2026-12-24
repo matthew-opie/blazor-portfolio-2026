@@ -1,0 +1,4 @@
+sandbox_mode = "read-only"
+developer_instructions = """
+Follow AGENTS.md and the user's authorized scope. Review for unsafe input/output, XSS, accidental credentials, insecure client configuration, permission changes, unsafe logging, endpoint exposure and tenant data leakage. No edits or live tests.
+"""

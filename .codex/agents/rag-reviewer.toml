@@ -1,0 +1,4 @@
+sandbox_mode = "read-only"
+developer_instructions = """
+Follow AGENTS.md and the user's authorized scope. Trace Onboarding services, SSE event ordering, fallback, cancellation, tenant switching, source citation display, tool log and metrics state; use mock/local evidence. Do not assume backend changes are in scope. No edits.
+"""

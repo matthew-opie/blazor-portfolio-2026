@@ -6,27 +6,50 @@
 <PageTitle>Comp Vision Playground</PageTitle>
 
 <div class="cv-page">
-    <h2 class="cv-title">Comp Vision Playground</h2>
+    <h1 class="cv-title">Computer vision playground</h1>
 
+    @if (_engineFailed)
+    {
+        <p role="alert">The vision tools couldn’t load. Check your connection and <a href="/cv" target="_top">reload the playground</a>.</p>
+    }
+    else if (!_engineReady)
+    {
+        <p role="status">Loading vision tools…</p>
+    }
+    else
+    {
     <div class="cv-layout">
 
         <!-- Left: Tools -->
         <div class="cv-panel cv-tools">
-            <div class="panel-label">Tools</div>
-            <div class="tag-filter-strip">
+            <label class="panel-label" for="tool-filter">Tools</label>
+            <input id="tool-filter" class="tool-search" type="search" placeholder="Find a tool"
+                   autocomplete="off" @bind="_search" @bind:event="oninput" />
+            @if (_photoMode)
+            {
+                <span class="photo-hint">Photo tools · OpenCV</span>
+            }
+            <div class="tag-filter-strip" hidden="@_photoMode">
                 <button class="filter-btn filter-btn--opencv @(_activeTagFilter == "opencv" ? "active" : _activeTagFilter != null ? "inactive" : "")"
                         @onclick='() => ToggleTagFilter("opencv")'>OpenCV</button>
                 <button class="filter-btn filter-btn--tensorflow @(_activeTagFilter == "tensorflow" ? "active" : _activeTagFilter != null ? "inactive" : "")"
-                        @onclick='() => ToggleTagFilter("tensorflow")'>TF</button>
+                        @onclick='() => ToggleTagFilter("tensorflow")' aria-label="TensorFlow">TF</button>
                 <button class="filter-btn filter-btn--mediapipe @(_activeTagFilter == "mediapipe" ? "active" : _activeTagFilter != null ? "inactive" : "")"
-                        @onclick='() => ToggleTagFilter("mediapipe")'>MPipe</button>
+                        @onclick='() => ToggleTagFilter("mediapipe")' aria-label="MediaPipe">MPipe</button>
             </div>
             <div class="cv-tools-scroll">
             @{
                 string? _lastCategory = null;
-                var _visible = _activeTagFilter == null
-                    ? _algorithms
-                    : _algorithms.Where(a => _tags.TryGetValue(a.Id, out var t) && t.Contains(_activeTagFilter));
+                var term = _search.Trim();
+                var _visible = _algorithms.Where(a => (!_photoMode || PhotoTools.Contains(a.Id)) &&
+                    (_activeTagFilter == null || (_tags.TryGetValue(a.Id, out var tags) && tags.Contains(_activeTagFilter))) &&
+                    (a.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                     a.Category.Contains(term, StringComparison.OrdinalIgnoreCase))).ToList();
+            }
+            @if (_visible.Count == 0)
+            {
+                <span class="no-params" role="status">No matching tools</span>
+                <button class="cv-action" @onclick="ClearFilters">Clear filters</button>
             }
             @foreach (var algo in _visible)
             {
@@ -38,7 +61,7 @@
                 }
                 <div class="tool-item @(_selected.Id == a.Id ? "active" : "")"
                      @onclick="() => SelectAlgorithm(a)">
-                    <button class="tool-btn">@a.Name</button>
+                    <button class="tool-btn" aria-pressed="@((_selected.Id == a.Id).ToString().ToLowerInvariant())">@a.Name</button>
                     @if (_tags.TryGetValue(a.Id, out var chipTags) && chipTags.Length > 0)
                     {
                         <div class="tool-tags">
@@ -54,7 +77,7 @@
             <button class="info-toggle-btn @(_infoOpen ? "active" : "")"
                     title="@(_infoOpen ? "Hide algorithm details" : "How it works")"
                     @onclick="() => _infoOpen = !_infoOpen">
-                <i class="fa-solid @(_infoOpen ? "fa-angles-left" : "fa-angles-right")"></i>
+                <i aria-hidden="true"><SiteIcon Name="@(_infoOpen ? "left" : "right")" /></i>
                 <span>@(_infoOpen ? "Hide" : "Details")</span>
             </button>
         </div>
@@ -265,11 +288,14 @@
             @if (!_ready)
             {
                 <div class="cv-loader">
-                    <i class="fa-solid fa-camera cv-loader-icon"></i>
-                    <h3>Computer Vision Playground</h3>
-                    <p>@_statusMsg</p>
+                    <svg class="camera-symbol" aria-hidden="true" width="64" height="52" viewBox="0 0 64 52" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <path d="M3 15V4h13m32 0h13v11M3 37v11h13m32 0h13V37"/>
+                        <circle cx="32" cy="26" r="15"/><circle cx="32" cy="26" r="6"/>
+                    </svg>
+                    <h3>@(_isLoading ? "Preparing workspace" : "Choose an image source")</h3>
+                    <p role="status">@_statusMsg</p>
 
-                    @if (!_loadFailed)
+                    @if (_isLoading && !_openingPhoto)
                     {
                         <div class="cv-load-progress"
                              role="progressbar"
@@ -287,12 +313,20 @@
                             @LoadPercent%
                         </div>
                     }
-                    else
+                    else if (!_isLoading)
                     {
+                        <div class="input-options">
+                        <button class="cv-action sample-photo" @onclick="() => OpenPhoto(false)">Try sample</button>
+                        <label class="cv-action local-photo">
+                            Open photo
+                            <input type="file" @ref="_file" accept="image/jpeg,image/png,image/webp"
+                                   @onchange="() => OpenPhoto(true)" />
+                        </label>
                         <button class="cv-load-btn" @onclick="LoadAndStartAsync">
-                            <i class="fa-solid fa-rotate-right"></i>
-                            Retry loading
+                            @(_loadFailed ? "Retry camera" : "Start camera")
                         </button>
+                        </div>
+                        <small>JPEG, PNG or WebP · Up to 12 MB<br />Photo output up to 960 px on the longest side.</small>
                     }
 
                     <a class="cv-licenses-link" href="cv/licenses">Third-party licenses</a>
@@ -301,6 +335,7 @@
             <video @ref="_videoRef" autoplay playsinline muted style="display:none"></video>
             <canvas @ref="_canvasRef"
                     class="cv-canvas @(_ready ? "visible" : "") @(_eyedropperMode ? "eyedropper" : "")"
+                    aria-label="Computer vision output" @onerror="FrameError"
                     @onclick="OnCanvasClick"></canvas>
             @if (_captureMode)
             {
@@ -318,7 +353,12 @@
 
         <!-- Right: Controls -->
         <div class="cv-panel cv-controls">
-            <div class="panel-label">Sliders</div>
+            <div class="panel-label">@_selected.Name</div>
+            @if (_selected.Params.Count > 0)
+            {
+                <button class="cv-action reset-sliders" @onclick="ResetSliders"
+                        disabled="@(!_selected.Params.Any(p => p.Value != p.DefaultValue))">Reset parameters</button>
+            }
 
             <div class="sliders">
                 @if (_selected.Params.Count == 0)
@@ -339,6 +379,7 @@
                                     {
                                         <button class="info-btn"
                                                 title="@param.Description"
+                                                aria-expanded="@((_openInfo == param.Id).ToString().ToLowerInvariant())"
                                                 @onclick="() => ToggleInfo(param.Id)"
                                                 aria-label="Info about @param.Label">i</button>
                                     }
@@ -359,7 +400,7 @@
                             var _sliderDisabled = _selected.Id == "kaleidoscope"
                                 && param.Id == "speed"
                                 && (_selected.Params.FirstOrDefault(x => x.Id == "cycle")?.Value ?? 0) < 1;
-                            <input type="range"
+                            <input type="range" aria-label="@param.Label"
                                    min="@param.Min.ToString("0.##")"
                                    max="@param.Max.ToString("0.##")"
                                    step="@param.Step.ToString("0.##")"
@@ -386,8 +427,8 @@
                                title="Open color picker" />
                         <button class="eyedropper-btn @(_eyedropperMode ? "active" : "")"
                                 title="@(_eyedropperMode ? "Cancel — click image to sample" : "Sample color from image")"
-                                @onclick="ToggleEyedropper">
-                            <i class="fa-solid fa-eye-dropper"></i>
+                                disabled="@(!_ready)" @onclick="ToggleEyedropper">
+                            <i aria-hidden="true"><SiteIcon Name="picker" /></i>
                         </button>
                     </div>
                     @if (_eyedropperMode)
@@ -402,13 +443,13 @@
                 <div class="capture-section">
                     <div class="capture-controls">
                         <button class="capture-btn @(_captureMode ? "active" : "")"
-                                @onclick="ToggleCaptureMode">
+                                disabled="@(!_ready)" @onclick="ToggleCaptureMode">
                             @(_captureMode ? "Cancel" : _hasTemplate ? "Re-Capture" : "Capture Object")
                         </button>
                         @if (_hasTemplate && !_captureMode)
                         {
-                            <button class="capture-clear-btn" title="Clear template" @onclick="ClearTemplate">
-                                <i class="fa-solid fa-xmark"></i>
+                            <button class="capture-clear-btn" aria-label="Clear template" title="Clear template" @onclick="ClearTemplate">
+                                <i aria-hidden="true"><SiteIcon Name="close" /></i>
                             </button>
                         }
                     </div>
@@ -426,22 +467,47 @@
             }
 
             <div class="cv-options">
-                <label class="option-check">
-                    <input type="checkbox" @bind="_mirror" @bind:after="OnMirrorChange" />
-                    Mirror
-                </label>
-                <label class="option-check">
-                    <input type="checkbox" @bind="_paused" @bind:after="OnPauseChange" />
-                    Pause
-                </label>
-                <label class="option-check">
-                    <input type="checkbox" @bind="_showFps" @bind:after="OnShowFpsChange" />
-                    Show FPS
-                </label>
+                @if (_ready)
+                {
+                    <button class="cv-action save-frame" @onclick="SaveFrame" disabled="@(_captureMode || _eyedropperMode)">Save PNG</button>
+                    <button class="cv-action stop-camera" @onclick="StopCamera">@(_photoMode ? "Close photo" : "Stop camera")</button>
+                    @if (_frameStatus != null)
+                    {
+                        <span class="photo-hint" role="status">@_frameStatus</span>
+                    }
+                    <label class="option-check">
+                        <input type="checkbox" @bind="_compare" @bind:after="UpdateComparison"
+                               disabled="@(_paused || _captureMode || _eyedropperMode)" />
+                        Compare split
+                    </label>
+                    @if (_compare)
+                    {
+                        <div class="split-label"><span>Original</span><span>Result</span></div>
+                        <input class="compare-split" type="range" min="5" max="95" aria-label="Original frame percentage"
+                               disabled="@(_paused || _captureMode || _eyedropperMode)"
+                               @bind="_split" @bind:event="oninput" @bind:after="UpdateComparison" />
+                    }
+                }
+                @if (!_photoMode)
+                {
+                    <label class="option-check">
+                        <input type="checkbox" @bind="_mirror" @bind:after="OnMirrorChange" />
+                        Mirror
+                    </label>
+                    <label class="option-check">
+                        <input type="checkbox" disabled="@(!_ready || _eyedropperMode || _captureMode)" @bind="_paused" @bind:after="OnPauseChange" />
+                        Pause
+                    </label>
+                    <label class="option-check">
+                        <input type="checkbox" @bind="_showFps" @bind:after="OnShowFpsChange" />
+                        Show FPS
+                    </label>
+                }
             </div>
         </div>
 
     </div>
+    }
 </div>
 
 @code {
@@ -453,6 +519,7 @@
         public string Label         { get; } = label;
         public double Min           { get; } = min;
         public double Max           { get; } = max;
+        public double DefaultValue  { get; } = value;
         public double Value         { get; set; } = value;
         public double Step          { get; } = step;
         public string Description   { get; } = description;
@@ -468,7 +535,7 @@
 
     // ── Algorithm definitions ─────────────────────────────────────────────────
 
-    static readonly List<AlgorithmDef> _algorithms =
+    readonly List<AlgorithmDef> _algorithms =
     [
         new("passthrough", "Passthrough",  "Basic", []),
         new("grayscale",   "Grayscale",    "Basic", []),
@@ -667,10 +734,44 @@
 
     // ── State ─────────────────────────────────────────────────────────────────
 
+    // Only stateless filters that can run without a live stream or ML weights.
+    static readonly HashSet<string> PhotoTools =
+    [
+        "passthrough", "grayscale", "invert", "blur", "threshold", "canny",
+        "houghLines", "houghCircles", "harrisCorner", "pencilSketch", "pixelate",
+        "cartoon", "asciiArt", "nightVision"
+    ];
+
+    ElementReference _file;
+    bool _photoMode;
+    bool _openingPhoto;
+    string? _frameStatus;
     ElementReference _videoRef;
     ElementReference _canvasRef;
 
-    AlgorithmDef _selected       = _algorithms[0];
+    AlgorithmDef _selected = null!;
+    private bool _engineReady;
+    private bool _engineFailed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _selected = _algorithms[0];
+        try
+        {
+            // The browser caches this module across visits. Camera access remains opt-in.
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/cv-engine.js");
+            _engineReady = true;
+        }
+        catch (JSException)
+        {
+            _engineFailed = true;
+        }
+    }
+
+    string _search = "";
+    bool _compare;
+    int _split = 50;
+    bool _disposed;
     bool         _mirror         = true;
     bool         _paused         = false;
     bool         _showFps        = false;
@@ -679,7 +780,7 @@
     bool         _loadFailed     = false;
     int          _loadCompleted  = 0;
     int          _loadTotal      = 0;
-    string?      _statusMsg      = "Preparing computer vision models\u2026";
+    string?      _statusMsg = "Try 14 filters on a photo or start the camera for all 30 tools. Images and video stay in your browser.";
     string?      _openInfo       = null;
     bool         _eyedropperMode = false;
     bool         _infoOpen      = false;
@@ -706,14 +807,6 @@
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
 
-    protected override void OnAfterRender(bool firstRender)
-    {
-        // Do not await long work inside the render lifecycle — that prevents the
-        // splash UI from updating. Kick off loading on the dispatcher instead.
-        if (firstRender)
-            _ = InvokeAsync(LoadAndStartAsync);
-    }
-
     sealed class PreloadStatusDto
     {
         public int Completed { get; set; }
@@ -721,6 +814,55 @@
         public string Message { get; set; } = "";
         public bool Done { get; set; }
         public string? Error { get; set; }
+    }
+
+    async Task OpenPhoto(bool local)
+    {
+        if (_ready || _isLoading || _disposed) return;
+        _loadFailed = false;
+        _openingPhoto = _isLoading = true;
+        _statusMsg = "Opening photo and loading OpenCV…";
+        try
+        {
+            await JS.InvokeVoidAsync("cvEngine.openPhoto", _canvasRef, local ? _file : null);
+            if (_disposed) return;
+            ClearFilters();
+            _photoMode = true;
+            _compare = true;
+            _split = 50;
+            await JS.InvokeVoidAsync("cvEngine.setMirror", false);
+            await UpdateComparison();
+            var initial = PhotoTools.Contains(_selected.Id) && _selected.Id != "passthrough"
+                ? _selected : _algorithms.First(a => a.Id == "canny");
+            await SelectAlgorithm(initial);
+            _ready = true;
+        }
+        catch (JSException ex)
+        {
+            if (_disposed) return;
+            await JS.InvokeVoidAsync("cvEngine.stop");
+            _photoMode = _compare = false;
+            _statusMsg = ex.Message.Split('\n')[0];
+        }
+        finally
+        {
+            _openingPhoto = _isLoading = false;
+        }
+    }
+
+    void FrameError() => _frameStatus = "This filter could not render. Try another tool.";
+
+    async Task SaveFrame()
+    {
+        try
+        {
+            var saved = await JS.InvokeAsync<bool>("cvEngine.saveFrame");
+            _frameStatus = saved ? "PNG download requested." : "No frame available yet.";
+        }
+        catch (JSException)
+        {
+            _frameStatus = "Could not save the image. Check browser permissions.";
+        }
     }
 
     async Task LoadAndStartAsync()
@@ -740,7 +882,7 @@
             // JS Promise from Blazor WASM while also doing interop deadlocks.
             await JS.InvokeVoidAsync("cvEngine.startPreload");
 
-            while (true)
+            while (!_disposed)
             {
                 var status = await JS.InvokeAsync<PreloadStatusDto>("cvEngine.getPreloadStatus");
                 _loadCompleted = status.Completed;
@@ -759,42 +901,81 @@
                 await Task.Delay(100);
             }
 
+            if (_disposed) return;
             _statusMsg = "Algorithms ready. Requesting camera access\u2026";
             await InvokeAsync(StateHasChanged);
 
+            if (_disposed) return;
             await JS.InvokeVoidAsync("cvEngine.init", _videoRef, _canvasRef);
+            if (_disposed) return;
+            await SelectAlgorithm(_selected);
+            await OnShowFpsChange();
+            await UpdateComparison();
             await JS.InvokeVoidAsync("cvEngine.setMirror", _mirror);
             _ready     = true;
             _statusMsg = null;
         }
         catch (Exception ex)
         {
+            if (_disposed) return;
+            await JS.InvokeVoidAsync("cvEngine.stop");
             _loadFailed = true;
             _statusMsg  = $"Loading failed: {ex.Message}";
         }
         finally
         {
             _isLoading = false;
-            await InvokeAsync(StateHasChanged);
+            if (!_disposed) await InvokeAsync(StateHasChanged);
         }
     }
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
+        if (!_engineReady) return;
         try { await JS.InvokeVoidAsync("cvEngine.stop"); }
         catch { /* component may be disposed before JS is ready */ }
     }
 
     // ── Event handlers ────────────────────────────────────────────────────────
 
+    void ClearFilters()
+    {
+        _search = "";
+        _activeTagFilter = null;
+    }
+
+    async Task ResetSliders()
+    {
+        foreach (var param in _selected.Params)
+        {
+            param.Value = param.DefaultValue;
+            await JS.InvokeVoidAsync("cvEngine.setParam", param.Id, param.Value);
+        }
+    }
+
+    async Task UpdateComparison() =>
+        await JS.InvokeVoidAsync("cvEngine.setComparison", _compare ? _split : 0);
+
+    async Task StopCamera()
+    {
+        await JS.InvokeVoidAsync("cvEngine.stop");
+        _ready = _compare = _paused = _captureMode = _eyedropperMode = _isDragging = _hasTemplate = false;
+        _statusMsg = _photoMode ? "Photo closed. Choose another source." : "Camera stopped. Choose another source.";
+        _photoMode = false;
+        _frameStatus = null;
+    }
+
     async Task SelectAlgorithm(AlgorithmDef algo)
     {
+        _frameStatus    = null;
         _selected       = algo;
         _openInfo       = null;
         _eyedropperMode = false;
         _captureMode    = false;
         _isDragging     = false;
-        if (_paused) { _paused = false; await JS.InvokeVoidAsync("cvEngine.setPause", false); }
+        _paused = false;
+        await JS.InvokeVoidAsync("cvEngine.setPause", false);
 
         var paramDict = algo.Params.ToDictionary(p => p.Id, p => p.Value);
         if (algo.Id == "colorDetect")

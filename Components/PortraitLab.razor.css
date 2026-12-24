@@ -1,0 +1,47 @@
+.portrait-lab {
+    margin: 0;
+    position: relative;
+    padding: 0.6rem;
+    border: 1px solid #334862;
+    border-radius: 16px;
+    background: #0e1725;
+    box-shadow: 0 16px 44px #01050c55;
+}
+.portrait-lab::before {
+    content: "";
+    position: absolute;
+    inset: -1.25rem -1.25rem 33% 32%;
+    z-index: -1;
+    background: radial-gradient(#38637a 1px, transparent 1px) 0 0 / 9px 9px;
+}
+.image-plane { position: relative; border-radius: 8px; overflow: hidden; }
+.portrait, canvas { width: 100%; height: auto; }
+.portrait { display: block; }
+canvas, .frame { position: absolute; inset: 0; }
+.frame {
+    inset: 10px;
+    border: 2px solid #fff9;
+    clip-path: polygon(0 0, 9% 0, 9% 9%, 91% 9%, 91% 0, 100% 0, 100% 9%, 91% 9%, 91% 91%, 100% 91%, 100% 100%, 91% 100%, 91% 91%, 9% 91%, 9% 100%, 0 100%, 0 91%, 9% 91%, 9% 9%, 0 9%);
+}
+.modes { display: flex; gap: 0.35rem; margin-top: 0.6rem; }
+button {
+    flex: 1;
+    border: 1px solid transparent;
+    background: transparent;
+    padding: 0.6rem 0;
+    border-radius: 6px;
+    font: 500 0.83rem ui-monospace, monospace;
+    color: #c2d4e9;
+    cursor: pointer;
+}
+button:hover { background: #1a2c44; }
+button[aria-pressed="true"] { color: #b7f5e7; border-color: #31625e; background: #133536; }
+button:focus-visible { outline: 2px solid #a7caff; outline-offset: 2px; }
+.description { margin: 0.65rem 0 0.25rem; font-size: 0.76rem; line-height: 1.35; color: #a4b7d0; text-align: center; }
+@media (max-width: 700px) {
+    .portrait-lab::before { inset: -0.9rem -0.8rem 35% 32%; }
+}
+
+@media (max-width: 860px), (pointer: coarse) {
+    button { min-height: 44px; }
+}

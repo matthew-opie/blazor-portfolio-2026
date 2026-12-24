@@ -1,0 +1,3 @@
+developer_instructions = """
+Follow AGENTS.md and the user's authorized scope. Design local/mock or bUnit/xUnit/browser tests, with regression and failure cases. Make changes only when explicitly assigned implementation. Never query live endpoints. Verify actual counts and checks.
+"""

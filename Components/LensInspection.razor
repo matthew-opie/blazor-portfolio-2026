@@ -1,0 +1,50 @@
+<section id="lens-inspection" tabindex="-1" aria-labelledby="inspection-heading">
+    <div>
+        <p class="eyebrow">Johnson &amp; Johnson Vision · Co-inventor</p>
+        <h2 id="inspection-heading">What’s inside a sealed package?</h2>
+        <p>A clear lens sits in clear liquid. To inspect it without breaking the seal, we used controlled lighting and computer vision to reveal subtle differences in the image.</p>
+        <a href="https://patents.google.com/patent/US12517006B2/en" target="_blank" rel="noopener noreferrer">Read U.S. Patent 12,517,006 ↗</a>
+    </div>
+    <figure>
+        <svg viewBox="0 0 320 156" aria-hidden="true" fill="none">
+            <defs>
+                <radialGradient id="bowl"><stop stop-color="#183c52"/><stop offset=".85" stop-color="#0e2234"/><stop offset="1" stop-color="#2a5465"/></radialGradient>
+            </defs>
+            <path stroke="#25435b" stroke-dasharray="3 5" d="M0 78H320 M160 0V156"/>
+            <g stroke="#558393">
+                <rect x="42" y="12" width="236" height="132" rx="20" fill="#112336"/>
+                <circle cx="160" cy="78" r="60" fill="url(#bowl)"/>
+                <circle cx="160" cy="78" r="55"/>
+                <path d="M57 42v-8q0-7 7-7h8 M248 27h8q7 0 7 7v8 M57 114v8q0 7 7 7h8 M248 129h8q7 0 7-7v-8"/>
+            </g>
+            @if (_sample != Sample.Empty)
+            {
+                <circle cx="155" cy="82" r="39" stroke="#85e0d1" stroke-width="2" fill="#5adcc017"/>
+                <path d="M123 82a32 32 0 0 1 32-32" stroke="#b5fff5" stroke-width="3" stroke-linecap="round"/>
+            }
+            @if (_sample == Sample.Debris)
+            {
+                <path d="M182 57l4-5 4 7-5 3z" fill="#ffce80"/>
+                <g stroke="#ffce80"><circle cx="186" cy="57" r="12"/><path d="M195 49l12-12h38"/></g>
+            }
+        </svg>
+        <div role="group" aria-label="Illustrated package contents">
+            @foreach (var sample in Enum.GetValues<Sample>())
+            {
+                <button aria-pressed="@((_sample == sample).ToString().ToLowerInvariant())" @onclick="() => _sample = sample">@sample</button>
+            }
+        </div>
+        <figcaption role="status">Illustration · @Description</figcaption>
+    </figure>
+</section>
+
+@code {
+    private enum Sample { Lens, Empty, Debris }
+    private Sample _sample;
+    private string Description => _sample switch
+    {
+        Sample.Empty => "Only the package rim is visible.",
+        Sample.Debris => "A speck interrupts the lens edge.",
+        _ => "One lens inside the package rim."
+    };
+}

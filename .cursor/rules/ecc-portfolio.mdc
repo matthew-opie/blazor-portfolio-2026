@@ -1,0 +1,5 @@
+---
+description: ECC workflow and Blazor portfolio guardrails
+alwaysApply: true
+---
+Read AGENTS.md at repository root. Relevant ECC skills are in .cursor/skills (mirrored from .agents/skills); use docs/agent-workflow.md for verification. Keep changes scoped and preserve user work; do not deploy, push to main, call billable production endpoints or change permission settings without authorization.
