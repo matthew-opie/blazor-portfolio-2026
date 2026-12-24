@@ -71,6 +71,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Onboarding tests failed. Check dotnet restore tests/Onboarding.Tests.csproj.' }
         node tests/stream.test.cjs
         if ($LASTEXITCODE -ne 0) { throw 'Stream tests failed' }
+        node tests/discovery.test.cjs
+        if ($LASTEXITCODE -ne 0) { throw 'Search discovery tests failed' }
         Write-Host 'Compile and offline tests passed. No full website build, live or browser tests were run.'
     }
 } finally { Pop-Location }

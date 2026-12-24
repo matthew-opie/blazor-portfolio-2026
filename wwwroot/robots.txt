@@ -8,3 +8,5 @@ Allow: /lib/cv/SOURCES.txt
 Allow: /lib/cv/licenses/
 Disallow: /data/haarcascade_frontalface_default.xml
 Disallow: /documents/
+
+Sitemap: https://www.mattopie.com/sitemap.xml

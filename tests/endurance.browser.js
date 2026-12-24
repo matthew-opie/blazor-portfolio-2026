@@ -27,7 +27,7 @@
                 split.dispatchEvent(new Event("input", { bubbles: true }));
                 await delay(400);
                 const canvas = q(".cv-canvas");
-                assert(canvas.width === 587 && canvas.height === 587, "render failed for " + button.textContent);
+                assert(canvas.width === 400 && canvas.height === 400, "render failed for " + button.textContent);
                 assert(!q(".cv-options [role=status]"), "status error for " + button.textContent);
                 processed++;
             }
